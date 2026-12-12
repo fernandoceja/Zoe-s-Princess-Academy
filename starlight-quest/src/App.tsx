@@ -94,7 +94,7 @@ import { TreasureBookModal } from './components/TreasureBookModal';
 import { ParentCorner, type WeekForm } from './components/ParentCorner';
 import { installWorldFx } from './fx/worldfx.js';
 import { installNav, navApi } from './fx/navfx.js';
-import { installAmbience, startAmbience } from './fx/ambience.js';
+import { installAmbience, startAmbience, hushMusic } from './fx/ambience.js';
 import { applyWeek, resetWeek, applyWords } from './flow/parent.js';
 import { VirtualJoystick } from './components/VirtualJoystick';
 import { DragWalk } from './components/DragWalk';
@@ -269,6 +269,7 @@ export const App: React.FC = () => {
     SoundFX.pop();
     const newMuted = !muted;
     Narrator.setMuted(newMuted);
+    if (newMuted) hushMusic();
     Save.data.muted = newMuted;
     Save.save();
     setMuted(newMuted);
@@ -551,21 +552,21 @@ export const App: React.FC = () => {
         Save.save();
         setStars(Save.data.stars);
       }
-      SoundFX.chime();
+      if (q.test) SoundFX.chime(); else SoundFX.star();
       // Her recorded praise on rounds 1, 3 and 5 (when she has one in this language); the usual lines otherwise.
       const praise = (!q.test && q.roundIdx % 2 === 0 && herLine(npcId, 'praise')) || praiseLine();
       herSay(npcId, praise);
       setFeedback({ kind, pickedId, correctId: view.correctId, message: q.test ? `Lovely! ${praise}` : `⭐ +1 star! ${praise}` });
     } else if (kind === 'reveal') {
       // Third miss: show the answer gently and count it as done (no star).
-      SoundFX.pop();
+      SoundFX.retry();
       const { shown, say } = revealLines(round);
       Narrator.speakExact(npcId, say);
       setFeedback({ kind, pickedId, correctId: view.correctId, message: shown });
     } else if (kind === 'retry') {
       // Gentle retry: never reveal the answer, never penalize. One short hint line, shown and spoken; the cards
       // wiggle and work again by themselves after about a second (onRetryReady), no "Try again" button.
-      SoundFX.pop();
+      SoundFX.retry();
       // First miss: her recorded "almost" line in front of the hint (only when she has one), then the hint.
       const enc = !q.test && q.misses === 1 ? herLine(npcId, 'encourage') : undefined;
       const lead = enc ? enc + ' ' : '';
@@ -576,11 +577,12 @@ export const App: React.FC = () => {
       );
       setFeedback({ kind, pickedId, correctId: null, message: lead + shortHint(round.hint) });
     } else if (kind === 'spellwrong') {
-      SoundFX.pop();
+      SoundFX.retry();
       const say = shortHint((info && info.say) || round.hintSay || round.hint);
       Narrator.speakExact(npcId, say);
       setFeedback({ kind, pickedId, correctId: null, message: shortHint((info && info.say) || round.hint) });
     } else if (kind === 'sortwrong') {
+      SoundFX.retry();
       // The word hops back to its place (ChallengeModal) and the hint is spoken.
       const say = shortHint(info || round.hint);
       Narrator.speakExact(npcId, say);
@@ -652,7 +654,8 @@ export const App: React.FC = () => {
 
     setPhase('celebrate');
     worldRef.current?.setNPCState(npcId, 'done');
-    worldRef.current?.celebrate(NPC_TO_LAND[npcId]);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      worldRef.current?.celebrate(NPC_TO_LAND[npcId]);
     const P = PRINCESSES[npcId];
     setTimeout(() => setCard({
       kind: 'celebrate',
@@ -699,7 +702,8 @@ export const App: React.FC = () => {
   const runFinale = () => {
     setPhase('finale');
     worldRef.current?.setCastleCrown(true);
-    NPC_IDS.forEach((id, i) => setTimeout(() => worldRef.current?.celebrate(NPC_TO_LAND[id]), i * 120));
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      NPC_IDS.forEach((id, i) => setTimeout(() => worldRef.current?.celebrate(NPC_TO_LAND[id]), i * 120));
     setTimeout(() => setCard({
       kind: 'finale',
       title: 'The Starlight Crown is Restored! 👑',
@@ -828,6 +832,10 @@ export const App: React.FC = () => {
     document.addEventListener('visibilitychange', releaseKeys);
     startPadNav();
     installAudioCare();
+    const tap = (e: MouseEvent) => {
+      if ((e.target as Element)?.closest?.('button:enabled')) SoundFX.soft(440, 0.11, 0.115);
+    };
+    document.addEventListener('click', tap, true);
     Input.onGamepadChange = (connected: boolean) => {
       showToast(connected
         ? '🎮 Controller connected! Left stick walks, ✕ talks.'
@@ -842,7 +850,7 @@ export const App: React.FC = () => {
         onCritter: (kind: string) => critterSound(kind) });
       refreshGems(day);
       // Gentle background sound per land (made in code; Parent Corner has Off / Soft / Medium).
-      installAmbience({ getXZ: () => { try { return worldRef.current?.getPlayerXZ() || null; } catch (e) { return null; } }, getPhase: () => phaseRef.current });
+      installAmbience({ getXZ: () => { try { return worldRef.current?.getPlayerXZ() || null; } catch (e) { return null; } }, getPhase: () => phaseRef.current, isPaused: () => pausedRef.current, flying: () => navApi.isFlying() });
       const world = createWorld(containerRef.current, {
         onTrailArrived(npcId: string) {
           const sc = scootRef.current;
@@ -904,6 +912,7 @@ export const App: React.FC = () => {
             Save.data.stars += 1;
             Save.save();
             setStars(Save.data.stars);
+            SoundFX.star();
             setTimeout(() => showToast(rowMsg, 3000, false), 1600);
           }
           setTreasuresToday(finds(dayKey));
@@ -946,6 +955,7 @@ export const App: React.FC = () => {
     return () => {
       window.removeEventListener('blur', releaseKeys);
       document.removeEventListener('visibilitychange', releaseKeys);
+      document.removeEventListener('click', tap, true);
       if (coverObserver) coverObserver.disconnect();
       if (worldRef.current) {
         worldRef.current.dispose();
@@ -980,7 +990,7 @@ export const App: React.FC = () => {
   return (
     <div className="relative w-screen h-screen overflow-hidden select-none bg-[#1a1033] font-['Nunito',sans-serif]">
       {/* 3D Three.js Canvas Container */}
-      <div ref={containerRef} className="absolute inset-0 z-0 touch-none" />
+      <div ref={containerRef} className="storybook-world absolute inset-0 z-0 touch-none" />
       {/* Drag anywhere on the world to walk (play-test fix 1); the joystick below still works too. */}
       <DragWalk targetRef={containerRef} enabled={(gameState === 'roam' || gameState === 'scoot') && !paused && !mapOpen} />
 

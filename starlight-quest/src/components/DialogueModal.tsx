@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { PRINCESSES } from '../engine-core.js';
-import { Narrator } from '../engine-dom.js';
+import { Narrator, SoundFX } from '../engine-dom.js';
 import { say as herSay } from '../flow/say.js';
 import { PrincessId } from '../types';
 
@@ -33,12 +33,13 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
 
   useEffect(() => {
     if (currentLine) {
+      if (kind === 'greeting' && lineIdx === 0) SoundFX.hello(npcId);
       herSay(npcId, currentLine);
     }
     return () => {
       Narrator.stop();
     };
-  }, [lineIdx, currentLine, npcId]);
+  }, [lineIdx, currentLine, npcId, kind]);
 
   const wasPaused = useRef(paused);
   useEffect(() => {
@@ -57,6 +58,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
 
   const handleReplay = () => {
     if (currentLine) {
+      if (kind === 'greeting' && lineIdx === 0) SoundFX.hello(npcId);
       herSay(npcId, currentLine);
     }
   };

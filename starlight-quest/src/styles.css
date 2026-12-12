@@ -35,3 +35,58 @@ body{background:#1a1033;color:#1f2937;margin:0;padding:0;overflow:hidden;-webkit
 .zsq-burst span{position:absolute;left:0;top:0;font-size:var(--s);line-height:1;opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.4);animation:zsq-burst 900ms cubic-bezier(.2,.7,.3,1) forwards;filter:drop-shadow(0 0 6px rgba(255,214,102,.9));}
 @keyframes zsq-burst{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(0) scale(.4);}15%{opacity:1;}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(1.1);}}
 @media (prefers-reduced-motion:reduce){.zsq-burst{display:none;}}
+
+/* Warm paper, double gilt edges and a soft wash at the edge of the world. */
+.storybook-world::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 44%, transparent 51%, #54246026 100%),
+              linear-gradient(155deg, #fff3bd38, transparent 37%);
+}
+:is(.zsq-title,.zsq-celebrate,.zsq-sheet,.zsq-modal-wrap,.zsq-pause-wrap) > .shadow-2xl {
+  background: radial-gradient(ellipse at top left, #ffe0c984, transparent 46%),
+              radial-gradient(ellipse at bottom right, #e8d7ffad, transparent 50%), #fffcf1;
+  border-color: #e9b559;
+  box-shadow: inset 0 0 0 3px #fff9e5, inset 0 0 0 5px #e7b25470,
+              0 5px 0 #946047, 0 14px 38px #27144863;
+}
+header > div:first-child, header > button {
+  background: linear-gradient(165deg,#fff,#fff3d1);
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 0 #976432, 0 6px 12px #48235133;
+}
+:is(.zsq-title,.zsq-celebrate,.zsq-sheet,.zsq-modal-wrap) img.rounded-full,
+:is(.zsq-modal-wrap,.zsq-sheet) .rounded-full:has(> img) {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #edc363, 0 4px 9px #72417144;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.zsq-title,.zsq-celebrate,.zsq-sheet,.zsq-modal-wrap,.zsq-pause-wrap) > .shadow-2xl {
+    animation: story-open 340ms cubic-bezier(.22,.82,.28,1) both;
+  }
+  button { transition: transform 160ms ease-out, background-color 180ms, box-shadow 180ms; }
+}
+@keyframes story-open {
+  from { opacity: 0; transform: translateY(12px) scale(.965); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #root *, #root *::before, #root *::after { animation: none !important; transition: none !important; }
+}
+/* The reward remains visible even when a tall card hides the background burst. */
+.storybook-win {
+  position: relative;
+  background: linear-gradient(110deg, #fff4bf, #fffced 42%, #cefae7);
+  border-color: #e7b64e;
+  box-shadow: 0 0 0 3px #fff8d7, 0 4px 12px #91431320;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .storybook-win::before, .storybook-win::after {
+    content: "✦"; position: absolute; top: -10px; left: 6%;
+    color: #ffac14; text-shadow: 0 0 4px white; pointer-events: none;
+    animation: wish 850ms ease-out both;
+  }
+  .storybook-win::after { left: auto; right: 6%; animation-delay: 140ms; }
+}
+@keyframes wish {
+  from { opacity: 0; transform: translateY(10px) scale(.4); }
+  35% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-18px) rotate(45deg) scale(1.4); }
+}

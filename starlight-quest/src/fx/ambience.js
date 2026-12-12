@@ -5,7 +5,7 @@
  * sound button, and is lighter under Reduce Motion (no plinks or swells) and Low picture quality (chord only).
  * The rules live in src/flow/ambience.js.
  */
-import { Narrator } from '../engine-dom.js';
+import { Narrator, SoundFX } from '../engine-dom.js';
 import { moodWeights } from '../flow/quality.js';
 import { getFxStatus } from './worldfx.js';
 import { ambiencePlan, landGains, nextPlink, readAmbience, writeAmbience, LAND_SOUNDS } from '../flow/ambience.js';
@@ -88,8 +88,8 @@ function dropLand(id) {
   }, 1500);
 }
 
-function plink(freq) {
-  const t = ctx.currentTime + 0.02;
+function plink(freq, delay = 0) {
+  const t = ctx.currentTime + 0.02 + delay;
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = 'sine';
@@ -99,6 +99,50 @@ function plink(freq) {
   g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
   o.connect(g); g.connect(master); g.connect(echo);
   o.start(t); o.stop(t + 1.7);
+}
+
+// Eight bars of lilting 3/4. Each land supplies its own scale. Leave room
+// between phrases, and schedule on the audio clock so frame drops don't rush notes.
+const tune = [0, 2, 3, 1, -1, 0, 2, 1, 0, -1, -1, -1,
+              0, 1, 3, 2, -1, 1, 2, 0, 1, 0, -1, -1];
+let beat = 0, nextBeat = 0, lastX, lastZ, stride = 0, left = false;
+function score(id, phase, now, lite) {
+  if (nextBeat < now) nextBeat = now + 0.04;
+  const scale = LAND_SOUNDS[id].scale;
+  while (nextBeat < now + 0.36) {
+    const degree = phase === 'celebrate' ? beat % 4 : tune[beat];
+    if (degree >= 0 && (phase !== 'challenge' || beat % 3 === 0)) {
+      const t = nextBeat;
+      const note = ctx.createOscillator(), env = ctx.createGain();
+      note.frequency.value = scale[degree] / 2;
+      env.gain.setValueAtTime(0, t);
+      env.gain.linearRampToValueAtTime(lite ? 0.12 : 0.16, t + 0.065);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 1.85);
+      note.connect(env).connect(master);
+      note.start(t); note.stop(t + 1.86);
+    }
+    beat = (beat + 1) % tune.length;
+    nextBeat += phase === 'celebrate' ? 0.42 : 0.68;
+  }
+}
+
+// Steps belong to game effects, so Background Off leaves them available.
+function walk(x, z, active) {
+  const distance = Math.hypot(x - lastX, z - lastZ);
+  lastX = x; lastZ = z;
+  if (!active || !(distance > 0.04 && distance < 4)) { stride = 0; return; }
+  stride += distance;
+  if (stride >= 1.9) {
+    stride %= 1.9;
+    left = !left;
+    SoundFX.soft(left ? 155 : 175, 0.095, 0.14);
+  }
+}
+
+export function hushMusic() {
+  if (!ctx) return;
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
 }
 
 function ensureCtx() {
@@ -125,6 +169,9 @@ function tick() {
   if (!ctx) return;
   const hidden = typeof document !== 'undefined' && document.hidden;
   const phase = hooks.getPhase();
+  const xz = hooks.getXZ() || { x: 0, z: 0 };
+  const paused = hooks.isPaused?.();
+  walk(xz.x, xz.z, !paused && !hidden && !hooks.flying?.() && phase === 'roam' && !Narrator.muted && !Narrator.speaking);
   const plan = ambiencePlan({
     choice,
     muted: Narrator.muted,
@@ -132,7 +179,7 @@ function tick() {
     question: phase === 'challenge',
     calm: !!(reduceQuery && reduceQuery.matches),
     lite: getFxStatus().level === 'low',
-    hidden: hidden || phase === 'title' || phase === 'tutorial',
+    hidden: hidden || paused || phase === 'title' || phase === 'tutorial',
   });
   const now = ctx.currentTime;
   const goingDown = plan.master < master.gain.value;
@@ -142,7 +189,6 @@ function tick() {
     if (master.gain.value < 0.0005) for (const id of Object.keys(lands)) dropLand(id);
     return;
   }
-  const xz = hooks.getXZ() || { x: 0, z: 0 };
   const gains = landGains(moodWeights(xz.x, xz.z));
   const calm = !!(reduceQuery && reduceQuery.matches);
   for (const id of Object.keys(lands)) {
@@ -155,9 +201,16 @@ function tick() {
     lands[id].gain.gain.setTargetAtTime(w, now, 0.8);
     if (w > topW) { top = id; topW = w; }
   }
-  if (plan.plinks && now >= plinkAt) {
+  score(top, phase, now, plan.lite);
+  if (plan.plinks && phase === 'roam' && now >= plinkAt) {
     const p = nextPlink(top);
-    if (plinkAt) plink(p.freq);
+    if (plinkAt) {
+      plink(p.freq);
+      if (LAND_SOUNDS[top].noise?.kind === 'leaves') {
+        // A soft two-part birdsong above the leaf bed.
+        plink(p.freq * 1.15, 0.18);
+      }
+    }
     plinkAt = now + p.wait;
   }
 }

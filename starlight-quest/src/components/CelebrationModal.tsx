@@ -49,7 +49,10 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
           return;
         }
         confetti({
-          startVelocity: 30,
+          disableForReducedMotion: true,
+          particleCount: 14,
+          shapes: ['star', 'circle'],
+          startVelocity: 22,
           spread: 360,
           ticks: 60,
           origin: { x: Math.random(), y: Math.random() - 0.2 },
