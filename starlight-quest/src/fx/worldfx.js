@@ -264,6 +264,10 @@ function makeFx(renderer, scene, camera, render) {
   const seen = new WeakSet();
   const characters = [];     // {group, base, phase, player, still}
   const points = new Set();  // PointsMaterials on the glow layer
+  function forgetPoints({ target }) {
+    points.delete(target);
+    target.removeEventListener('dispose', forgetPoints);
+  }
   const blobs = new Set();   // the old blob-shadow material(s)
   const shadowMats = new Set();
   let sky = null, hemi = null, sun = null;
@@ -301,7 +305,12 @@ function makeFx(renderer, scene, camera, render) {
     if (o.isPoints) {
       const m = o.material;
       // Sparkle sets glow; falling snow (it carries its drift centre) does not, or Frostfall would turn to haze.
-      if (m && m.isPointsMaterial && !(o.userData && o.userData.center)) { o.layers.enable(GLOW_LAYER); points.add(m); }
+      if (m && m.isPointsMaterial && !(o.userData && o.userData.center)) {
+        o.layers.enable(GLOW_LAYER);
+        points.add(m);
+        // Celebration bursts dispose their unique material after three seconds.
+        m.addEventListener('dispose', forgetPoints);
+      }
       return;
     }
     if (o.isSprite) {
@@ -367,6 +376,7 @@ function makeFx(renderer, scene, camera, render) {
     blobs.forEach((m) => { m.opacity = p.shadows ? m.userData.zsqOpacity * 0.6 : m.userData.zsqOpacity; });
     U.rim.value = p.rim;
     if (shadowsChanged) shadowMats.forEach((m) => { m.needsUpdate = true; });
+    if (!p.bloom && bloom) { bloom.dispose(); bloom = null; }
     if (p.bloom && !bloom) bloom = makeBloom(renderer);
   }
 
@@ -390,10 +400,15 @@ function makeFx(renderer, scene, camera, render) {
   const goal = { horizon: new THREE.Color(), zenith: new THREE.Color(), fog: new THREE.Color() };
   let moodReady = false;
   const tmpC = new THREE.Color();
+  let lastX, lastZ;
   function updateMood(dt) {
     const px = player ? player.group.position.x : 0, pz = player ? player.group.position.z : 0;
-    const m = moodAt(px, pz);
-    goal.horizon.setHex(m.horizon); goal.zenith.setHex(m.zenith); goal.fog.setHex(m.fog);
+    // Keep blending while stationary, but only recompute land weights after movement.
+    if (px !== lastX || pz !== lastZ) {
+      lastX = px; lastZ = pz;
+      const m = moodAt(px, pz);
+      goal.horizon.setHex(m.horizon); goal.zenith.setHex(m.zenith); goal.fog.setHex(m.fog);
+    }
     const k = moodReady ? 1 - Math.exp(-1.6 * dt) : 1;
     moodReady = true;
     mood.horizon.lerp(goal.horizon, k); mood.zenith.lerp(goal.zenith, k); mood.fog.lerp(goal.fog, k);
@@ -402,8 +417,9 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.color.copy(tmpC.set(0xeef0ff).lerp(mood.zenith, 0.25));
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
-      if (col && sky.userData.zsqKey !== mood.horizon.getHex() * 7 + mood.zenith.getHex()) {
-        sky.userData.zsqKey = mood.horizon.getHex() * 7 + mood.zenith.getHex();
+      const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
+      if (col && sky.userData.zsqKey !== skyKey) {
+        sky.userData.zsqKey = skyKey;
         const r = geo.parameters.radius || 250;
         for (let i = 0; i < pos.count; i++) {
           const h = Math.max(0, pos.getY(i) / r);
@@ -456,7 +472,8 @@ function makeFx(renderer, scene, camera, render) {
     camPos.copy(camera.position); camQuat.copy(camera.quaternion);
     if (still || !smReady || smPos.distanceTo(camPos) > 6) { smPos.copy(camPos); smQuat.copy(camQuat); smReady = true; }
     else {
-      const k = 1 - Math.exp(-9 * dt);
+      // The engine already eases the follow. Keep this second pass short on turns.
+      const k = 1 - Math.exp(-16 * dt);
       smPos.lerp(camPos, k); smQuat.slerp(camQuat, k);
     }
     camera.position.copy(smPos); camera.quaternion.copy(smQuat);
@@ -488,6 +505,7 @@ function makeFx(renderer, scene, camera, render) {
     get player() { return player; },
     get counts() { return { characters: characters.length, glowPoints: points.size }; },
     restore() {
+      points.forEach((m) => m.removeEventListener('dispose', forgetPoints));
       renderer.toneMapping = original.toneMapping; renderer.toneMappingExposure = original.exposure;
       if (bloom) bloom.dispose();
     },

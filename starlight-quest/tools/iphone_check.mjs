@@ -196,16 +196,21 @@ try {
       const txt = await q.innerText({ timeout: 5000 }).catch(() => '');
       const m = txt.match(/(\d+)\s*\+\s*(\d+)/);
       if (m) await page.getByRole('button', { name: String(+m[1] + +m[2]), exact: true }).click();
-      const radios = page.getByRole('radio');
+      const quality = page.getByRole('radiogroup', { name: 'Picture quality' });
+      const radios = quality.getByRole('radio');
       check((await radios.count()) === 3, `Parent Corner shows ${await radios.count()} quality buttons, expected 3`);
       const note = await page.getByTestId('quality-note').innerText().catch(() => '');
       check(/switched to Low/.test(note), `Parent Corner note after the drop: "${note}"`);
-      if (SHOTS) { await page.getByRole('radiogroup').scrollIntoViewIfNeeded(); await page.screenshot({ path: join(SHOTS, 'parent-corner-quality.png') }); }
-      await page.getByRole('radio', { name: 'High' }).click();
+      if (SHOTS) { await quality.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(SHOTS, 'parent-corner-quality.png') }); }
+      await quality.getByRole('radio', { name: 'High' }).click();
       check((await page.evaluate(() => window.__zsqFx.status())).level === 'high', 'Picking High in Parent Corner did not apply');
       // Picking Auto again re-arms the guard: on this slow GPU it must drop to Low a second time.
-      await page.getByRole('radio', { name: 'Auto' }).click();
-      await page.getByRole('button', { name: /Return to Game/ }).click().catch(() => {});
+      await quality.getByRole('radio', { name: 'Auto' }).click();
+      // Parent Corner returns to the pause menu. The guard needs live gameplay frames.
+      await page.getByRole('button', { name: /Return to Game/ }).click();
+      const resume = page.getByRole('button', { name: /Resume Adventure/ });
+      await resume.click();
+      await resume.waitFor({ state: 'hidden', timeout: 10000 });
       let again = false;
       for (let i = 0; i < 40 && !again; i++) { await wait(500); again = (await page.evaluate(() => window.__zsqFx.status())).level === 'low'; }
       check(again, 'Auto chosen again never dropped to Low a second time');

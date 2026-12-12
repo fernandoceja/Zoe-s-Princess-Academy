@@ -4,24 +4,36 @@ import { Input } from '../engine-dom.js';
 export const VirtualJoystick: React.FC = () => {
   const baseRef = useRef<HTMLDivElement>(null);
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 });
-  const [touching, setTouching] = useState(false);
   const touchIdRef = useRef<number | null>(null);
 
   const radius = 48; // Max radius in px
 
   // If the stick unmounts mid-touch (pause, a dialogue), stop Zoe instead of leaving her walking.
-  useEffect(() => () => Input.setJoystick(0, 0), []);
+  useEffect(() => {
+    const release = () => {
+      if (touchIdRef.current === null) return;
+      touchIdRef.current = null;
+      setKnobPos({ x: 0, y: 0 });
+      Input.setJoystick(0, 0);
+    };
+    window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', release);
+    return () => {
+      window.removeEventListener('blur', release);
+      document.removeEventListener('visibilitychange', release);
+      Input.setJoystick(0, 0);
+    };
+  }, []);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (touchIdRef.current !== null) return;
     const touch = e.changedTouches[0];
     touchIdRef.current = touch.identifier;
-    setTouching(true);
     updateKnob(touch.clientX, touch.clientY);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!touching || touchIdRef.current === null) return;
+    if (touchIdRef.current === null) return;
     for (let i = 0; i < e.changedTouches.length; i++) {
       if (e.changedTouches[i].identifier === touchIdRef.current) {
         updateKnob(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
@@ -35,7 +47,6 @@ export const VirtualJoystick: React.FC = () => {
     for (let i = 0; i < e.changedTouches.length; i++) {
       if (e.changedTouches[i].identifier === touchIdRef.current) {
         touchIdRef.current = null;
-        setTouching(false);
         setKnobPos({ x: 0, y: 0 });
         Input.setJoystick(0, 0);
         break;
@@ -62,10 +73,10 @@ export const VirtualJoystick: React.FC = () => {
 
     setKnobPos({ x: kx, y: ky });
 
-    // Normalize -1 to 1 for 3D world (screen up = -Z)
-    const normX = kx / radius;
-    const normZ = ky / radius;
-    Input.setJoystick(normX, normZ);
+    // Ignore a resting thumb and smoothly ramp to full speed at the edge.
+    const dead = 6;
+    const gain = dist <= dead ? 0 : Math.min(1, (dist - dead) / (radius - dead)) / dist;
+    Input.setJoystick(dx * gain, dy * gain);
   };
 
   return (

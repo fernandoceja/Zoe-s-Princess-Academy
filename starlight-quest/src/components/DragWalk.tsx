@@ -54,12 +54,14 @@ export const DragWalk: React.FC<DragWalkProps> = ({ targetRef, enabled }) => {
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', stop);
     return () => {
       el.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', stop);
       stop();
     };
   }, [targetRef]);
