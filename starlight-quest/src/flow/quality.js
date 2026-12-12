@@ -90,16 +90,16 @@ export function makeFpsGuard({ minFps = 50, holdMs = 3000, warmupMs = 2500, stal
 // Soft pastels, each land its own feeling. The hub keeps the original sky (0xdff3ff / 0xbcd0f7).
 export const LAND_MOODS = {
   hub:       { horizon: 0xdff3ff, zenith: 0xbcd0f7, fog: 0xdff3ff },
-  meadow:    { horizon: 0xfff0c9, zenith: 0xc6dcf6, fog: 0xfbefd2 }, // warm sunflower gold
-  frostfall: { horizon: 0xe4f5ff, zenith: 0xa7c6f0, fog: 0xe3f2fb }, // icy blue
-  library:   { horizon: 0xebe0f8, zenith: 0xb3b5ec, fog: 0xe7ddf6 }, // lavender dusk
-  village:   { horizon: 0xffe4dc, zenith: 0xc8cdf2, fog: 0xfbe5de }, // peach and rose
-  cove:      { horizon: 0xd5f6f3, zenith: 0xa5d8ef, fog: 0xd8f3f0 }, // sea aqua
-  isle:      { horizon: 0xdbf7ea, zenith: 0xa2d9e8, fog: 0xddf5ea }, // warm turquoise
-  garden:    { horizon: 0xe1dcf6, zenith: 0xa8afe3, fog: 0xdfdaf3 }, // moonlit violet
-  harbor:    { horizon: 0xdcecff, zenith: 0xa8c3ec, fog: 0xdde9f8 }, // fresh fjord blue
-  bayou:     { horizon: 0xebe6d3, zenith: 0xb8c3da, fog: 0xe5e7d3 }, // misty green-gold
-  glen:      { horizon: 0xffe5ef, zenith: 0xd0c8f0, fog: 0xfbe3ec }, // rose pink
+  meadow:    { horizon: 0xfff0c9, zenith: 0x66bada, fog: 0xfbefd2 }, // warm sunflower gold
+  frostfall: { horizon: 0xe4f5ff, zenith: 0x679cee, fog: 0xe3f2fb }, // icy blue
+  library:   { horizon: 0xebe0f8, zenith: 0x9066c8, fog: 0xe7ddf6 }, // lavender dusk
+  village:   { horizon: 0xffe4dc, zenith: 0xef95be, fog: 0xfbe5de }, // peach and rose
+  cove:      { horizon: 0xd5f6f3, zenith: 0x36bdcf, fog: 0xd8f3f0 }, // sea aqua
+  isle:      { horizon: 0xdbf7ea, zenith: 0x4bdab2, fog: 0xddf5ea }, // warm turquoise
+  garden:    { horizon: 0xe1dcf6, zenith: 0x5852a6, fog: 0xdfdaf3 }, // moonlit violet
+  harbor:    { horizon: 0xdcecff, zenith: 0x6478d1, fog: 0xdde9f8 }, // fresh fjord blue
+  bayou:     { horizon: 0xebe6d3, zenith: 0x467c88, fog: 0xe5e7d3 }, // misty green-gold
+  glen:      { horizon: 0xffe5ef, zenith: 0xd081cb, fog: 0xfbe3ec }, // rose pink
 };
 
 const CENTERS = (() => {

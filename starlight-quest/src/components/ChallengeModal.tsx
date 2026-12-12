@@ -341,7 +341,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               key={isBounced ? `${i}-${bounced!.n}` : i}
               className={`px-3 py-2 rounded-xl border-2 font-read font-bold text-read flex flex-wrap items-center justify-center gap-2 ${
                 item.bin
-                  ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                  ? 'storybook-win bg-emerald-100 border-emerald-300 text-emerald-900'
                   : isBounced
                   ? 'bg-rose-50 border-rose-300 text-purple-950 shadow-sm zsq-bounce-back'
                   : 'bg-white border-purple-200 text-purple-950 shadow-sm'
@@ -516,7 +516,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
             ref={hintRef}
             className={`mt-4 p-3 rounded-2xl border-2 text-center font-read font-bold text-read animate-fade-in ${
               feedback.kind === 'correct'
-                ? 'bg-emerald-100 border-emerald-300 text-emerald-900'
+                ? 'storybook-win bg-emerald-100 border-emerald-300 text-emerald-900'
                 : feedback.kind === 'reveal'
                 ? 'bg-amber-100 border-amber-300 text-amber-900'
                 : 'bg-amber-50 border-amber-200 text-amber-800'

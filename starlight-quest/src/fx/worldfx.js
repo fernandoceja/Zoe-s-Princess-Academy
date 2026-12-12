@@ -17,7 +17,7 @@ import { PRESETS, readQuality, writeQuality, effectiveLevel, makeFpsGuard, moodA
 
 const GLOW_LAYER = 5;
 const OCCLUDER_LAYER = 6; // opaque, depth-writing meshes only: they hide glows in the bloom depth pass
-const EXPOSURE = 0.68;   // ACES pre-scales by 1/0.6, so this keeps the pastels close to the old look
+const EXPOSURE = 0.81;   // ACES pre-scales by 1/0.6, so this keeps the pastels close to the old look
 const GLOW_MAX_R = 1.3; // only small things glow (stars, crowns, gems, sparkles), never a whole ring or wall
 
 const state = {
@@ -275,6 +275,21 @@ function makeFx(renderer, scene, camera, render) {
   let lastChildCount = -1, nextScan = 0;
   let level = null;
   let bloom = null;
+  let uncappedRatio = null;
+  function limitPixels() {
+    // Low only affects WebGL. Remember any adaptive step the engine takes
+    // while Low is active, and restore that resolution when returning to High.
+    const ratio = renderer.getPixelRatio();
+    if (level === 'low') {
+      if (ratio > 1.1) {
+        uncappedRatio = ratio;
+        renderer.setPixelRatio(1.1);
+      }
+    } else if (uncappedRatio !== null) {
+      renderer.setPixelRatio(uncappedRatio);
+      uncappedRatio = null;
+    }
+  }
   let guard = makeFpsGuard();
 
   const original = {
@@ -374,7 +389,7 @@ function makeFx(renderer, scene, camera, render) {
       }
     }
     blobs.forEach((m) => { m.opacity = p.shadows ? m.userData.zsqOpacity * 0.6 : m.userData.zsqOpacity; });
-    U.rim.value = p.rim;
+    U.rim.value = p.rim * 1.45;
     if (shadowsChanged) shadowMats.forEach((m) => { m.needsUpdate = true; });
     if (!p.bloom && bloom) { bloom.dispose(); bloom = null; }
     if (p.bloom && !bloom) bloom = makeBloom(renderer);
@@ -400,6 +415,12 @@ function makeFx(renderer, scene, camera, render) {
   const goal = { horizon: new THREE.Color(), zenith: new THREE.Color(), fog: new THREE.Color() };
   let moodReady = false;
   const tmpC = new THREE.Color();
+  // Sample local daylight at entry. Even at bedtime keep faces and paths legible.
+  const hour = new Date().getHours();
+  const dusk = 1 - Math.max(0, Math.cos((hour - 13) * Math.PI / 12));
+  const sunset = new THREE.Color(0xffac86);
+  const twilight = new THREE.Color(0x6254bb);
+  const keyLight = new THREE.Color(0xfff3db).lerp(sunset, dusk * 0.44);
   let lastX, lastZ;
   function updateMood(dt) {
     const px = player ? player.group.position.x : 0, pz = player ? player.group.position.z : 0;
@@ -408,13 +429,21 @@ function makeFx(renderer, scene, camera, render) {
       lastX = px; lastZ = pz;
       const m = moodAt(px, pz);
       goal.horizon.setHex(m.horizon); goal.zenith.setHex(m.zenith); goal.fog.setHex(m.fog);
+      goal.horizon.lerp(sunset, dusk * 0.32);
+      goal.zenith.lerp(twilight, dusk * 0.38);
+      goal.fog.lerp(goal.horizon, 0.35);
     }
     const k = moodReady ? 1 - Math.exp(-1.6 * dt) : 1;
     moodReady = true;
     mood.horizon.lerp(goal.horizon, k); mood.zenith.lerp(goal.zenith, k); mood.fog.lerp(goal.fog, k);
     if (scene.fog) { scene.fog.color.copy(mood.fog); scene.fog.near = 42; scene.fog.far = 100; }
     if (scene.background && scene.background.isColor) scene.background.copy(mood.fog);
-    if (hemi) hemi.color.copy(tmpC.set(0xeef0ff).lerp(mood.zenith, 0.25));
+    if (hemi) {
+      hemi.color.copy(tmpC.set(0xfffaff).lerp(mood.zenith, 0.48));
+      hemi.groundColor.copy(mood.horizon).multiplyScalar(0.76);
+    }
+    if (sun) sun.color.copy(keyLight).lerp(mood.horizon, 0.32);
+    U.rimColor.value.copy(mood.horizon).lerp(tmpC.set(0xffefd0), 0.45);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -424,6 +453,9 @@ function makeFx(renderer, scene, camera, render) {
         for (let i = 0; i < pos.count; i++) {
           const h = Math.max(0, pos.getY(i) / r);
           tmpC.copy(mood.horizon).lerp(mood.zenith, Math.pow(h, 0.7));
+          // A broad apricot sunbow on the northern horizon.
+          const glow = Math.max(0, (-pos.getZ(i) + pos.getX(i) * 0.4) / r * 0.92);
+          tmpC.lerp(sunset, 0.48 * Math.pow(glow, 10));
           col.setXYZ(i, tmpC.r, tmpC.g, tmpC.b);
         }
         col.needsUpdate = true;
@@ -438,6 +470,7 @@ function makeFx(renderer, scene, camera, render) {
   let lastNow = 0, t = 0;
 
   function before(now) {
+    limitPixels();
     const dt = lastNow ? Math.min(0.05, Math.max(0, (now - lastNow) / 1000)) : 0;
     lastNow = now;
     if (scene.children.length !== lastChildCount || now > nextScan) { scan(); nextScan = now + 1500; }
@@ -505,6 +538,7 @@ function makeFx(renderer, scene, camera, render) {
     get player() { return player; },
     get counts() { return { characters: characters.length, glowPoints: points.size }; },
     restore() {
+      if (uncappedRatio !== null) renderer.setPixelRatio(uncappedRatio);
       points.forEach((m) => m.removeEventListener('dispose', forgetPoints));
       renderer.toneMapping = original.toneMapping; renderer.toneMappingExposure = original.exposure;
       if (bloom) bloom.dispose();

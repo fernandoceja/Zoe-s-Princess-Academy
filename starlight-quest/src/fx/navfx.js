@@ -10,6 +10,7 @@
  * no new files to download.
  */
 import * as THREE from 'three';
+import { makeLanterns } from './lanterns.js';
 import { onWorldFrame } from './worldfx.js';
 import { GEM_PICKUP_R } from '../flow/pathgems.js';
 import { grassSpots, placeCritters, reactPose, nearReacts, CRITTER_REACT, CRITTER_HIT_R } from '../flow/critters.js';
@@ -27,11 +28,20 @@ function dotTexture() {
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
-  grad.addColorStop(0.25, 'rgba(255,255,255,0.85)');
-  grad.addColorStop(0.6, 'rgba(255,255,255,0.25)');
+  grad.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,0.09)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
+  // Pearly core and four tapered rays, shared by trail, flight and fireflies.
+  g.translate(32, 32);
+  g.fillStyle = '#fff';
+  g.beginPath();
+  for (let i = 0; i < 4; i++) {
+    g.lineTo(0, -31); g.quadraticCurveTo(3, -3, 31, 0);
+    g.rotate(Math.PI / 2);
+  }
+  g.fill();
   softDot = new THREE.CanvasTexture(c);
   return softDot;
 }
@@ -327,7 +337,7 @@ const nav = {
 function frame({ scene, camera, renderer, player, now }) {
   if (!player) return;
   nav.camera = camera;
-  if (nav.scene !== scene) { nav.scene = scene; nav.g = makeGuide(scene); nav.state = guideState(); nav.bursts = makeBursts(scene); nav.gems = makeGems(scene); nav.gemsDirty = true; nav.critters = null; nav.frames = 0; }
+  if (nav.scene !== scene) { nav.scene = scene; nav.lanterns = makeLanterns(scene, TRAIL_COLORS, dotTexture()); nav.g = makeGuide(scene); nav.state = guideState(); nav.bursts = makeBursts(scene); nav.gems = makeGems(scene); nav.gemsDirty = true; nav.critters = null; nav.frames = 0; }
   const paused = !!nav.opts.isPaused();
   const raw = nav.lastNow ? Math.min(0.05, Math.max(0, (now - nav.lastNow) / 1000)) : 0;
   nav.lastNow = now;
@@ -336,6 +346,7 @@ function frame({ scene, camera, renderer, player, now }) {
   if (!nav.critters && ++nav.frames > 20) { nav.critters = makeCritters(scene); if (renderer) bindTaps(renderer, camera); }
   nav.t += dt;
   updateFlight(player, dt);
+  nav.lanterns?.(player.position, nav.t, calm());
   updateGuide(player.position, dt);
   updateGems(player.position, dt);
   updateCritters(player.position, dt);

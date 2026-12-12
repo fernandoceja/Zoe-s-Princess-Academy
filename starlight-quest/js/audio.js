@@ -1,11 +1,11 @@
 /* Zoe's Starlight Quest — audio systems
  * SoundFX: gentle WebAudio oscillator chimes (never harsh, no buzzers).
- * Narrator: tries ElevenLabs MP3s first, gracefully falls back to
+ * Narrator: uses local voices for consistent dialogue, with existing clip backup and
  * speechSynthesis with per-princess pitch/rate when files are absent.
  * ES module, zero network requests on its own.
  */
 
-import { PRINCESSES, NO_CLIP_IDS } from './quests.js?v=20261028r3';
+import { NO_CLIP_IDS } from './quests.js?v=20261028r3';
 
 export let LANG = 'EN';
 export function setLang(l) {
@@ -16,11 +16,14 @@ export function setLang(l) {
 
 let _ctx = null;
 
+let bus;
 function _master(ctx) {
-  const g = ctx.createGain();
-  g.gain.value = 0.22; // keep everything soft for little ears
-  g.connect(ctx.destination);
-  return g;
+  if (!bus) {
+    bus = ctx.createGain();
+    bus.gain.value = _muted ? 0 : 0.12;
+    bus.connect(ctx.destination);
+  }
+  return bus;
 }
 
 /** Soft plink of a single note. freq in Hz, delay in seconds. */
@@ -77,7 +80,40 @@ export const SoundFX = {
   },
 
   _ready() {
-    return this.ensure() && !!_ctx;
+    return !_muted && typeof document !== 'undefined' && !document.hidden && this.ensure() && !!_ctx;
+  },
+
+  // A felt mallet for walking and buttons, with no high overtone.
+  soft(freq, level, duration, delay = 0) {
+    if (!this._ready()) return;
+    const t = _ctx.currentTime + delay;
+    const osc = _ctx.createOscillator(), gain = _ctx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(level, t + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain).connect(_master(_ctx));
+    osc.start(t); osc.stop(t + duration);
+  },
+
+  // Each hello has a signature pair, even when the device has a single voice.
+  hello(id) {
+    const slot = cast[id]?.[0];
+    if (!slot) return;
+    const notes = [330, 392, 440, 523, 659];
+    this.soft(notes[slot % 5], 0.19, 0.35);
+    this.soft(notes[(slot + 1 + Math.floor(slot / 5)) % 5], 0.15, 0.44, 0.14);
+  },
+
+  star() {
+    this.soft(523, 0.55, 0.46);
+    this.soft(784, 0.42, 0.55, 0.10);
+    this.soft(1047, 0.26, 0.72, 0.22);
+  },
+
+  retry() {
+    this.soft(330, 0.28, 0.42);
+    this.soft(392, 0.24, 0.5, 0.14);
   },
 
   /** One soft chime. */
@@ -126,7 +162,7 @@ function _stopTTS() {
 function _stopMP3() {
   try {
     if (_currentAudio) {
-      _currentAudio.onended = _currentAudio.onerror = null;
+      _currentAudio.oncanplaythrough = _currentAudio.onended = _currentAudio.onerror = null;
       _currentAudio.pause();
       _currentAudio = null;
     }
@@ -143,44 +179,50 @@ try {
   }
 } catch (e) {}
 
-/** Pick a warm young-female-ish voice for the given language, if one exists.
- *  Any Enhanced/Premium voice in the language wins (preferred names first among
- *  them); otherwise the original logic over all in-language voices. */
-function _pickVoice(langPrefix) {
+// Voice slot, pitch, pace, volume. Keep the same cast across greetings and lessons.
+// Slots wrap on devices with few installed voices. Pitch and rhythm still differ.
+const cast = {
+  narrator:   [0, 0.96, 0.86, 0.86],
+  belle:      [1, 1.09, 0.89, 0.86],
+  elsa:       [2, 0.86, 0.80, 0.79],
+  rapunzel:   [3, 1.28, 1.01, 0.78],
+  cinderella: [4, 1.18, 0.81, 0.80],
+  ariel:      [5, 1.32, 0.91, 0.76],
+  moana:      [6, 0.98, 1.01, 0.88],
+  jasmine:    [7, 1.04, 0.83, 0.82],
+  anna:       [8, 1.16, 1.04, 0.82],
+  tiana:      [9, 0.90, 0.96, 0.88],
+  aurora:     [10, 1.24, 0.78, 0.76],
+  zoe:        [11, 1.36, 0.98, 0.76],
+};
+
+function _pickVoice(slot) {
   try {
-    if (_voiceCache[langPrefix]) return _voiceCache[langPrefix];
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || !voices.length) return null;
-    const inLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(langPrefix));
-    const pool = inLang.length ? inLang : voices;
-    // Prefer commonly-available warm female voices; else the first in-language voice.
-    const preferred = [
-      /samantha/i, /zira/i, /karen/i, /moira/i, /tessa/i, /veena/i,
-      /google us english/i, /google español/i, /female/i, /mujer/i, /niña/i
-    ];
-    const pickFrom = (list) => {
-      for (const rx of preferred) {
-        const hit = list.find(v => rx.test(v.name || ''));
-        if (hit) return hit;
-      }
-      return null;
-    };
-    const enhanced = pool.filter(v => /enhanced|premium/i.test(v.name || ''));
-    const chosen = (enhanced.length && (pickFrom(enhanced) || enhanced[0])) || pickFrom(pool) || pool[0];
-    if (chosen) _voiceCache[langPrefix] = chosen;
-    return chosen;
-  } catch (e) {
-    return null;
-  }
+    const lang = LANG.toLowerCase();
+    if (!_voiceCache[lang]) {
+      const pool = window.speechSynthesis.getVoices().filter(v =>
+        v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === lang &&
+        !/novelty|whisper|trinoids|zarvox|bad news|good news|bells|boing|hysterical|jester|organ|cellos|bubbles|deranged|superstar|wobble/i.test(v.name));
+      const rank = v => (/premium|enhanced/i.test(v.name) ? 2 : 0) +
+        (/samantha|karen|moira|tessa|serena|ava|allison|susan|paulina|monica|luciana|marisol|zira/i.test(v.name) ? 4 : 0);
+      if (!pool.length) return null;
+      pool.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
+      const names = new Set();
+      _voiceCache[lang] = pool.filter(v => {
+        const name = v.name.split(' (')[0];
+        if (names.has(name)) return false;
+        names.add(name);
+        return true;
+      });
+    }
+    const voices = _voiceCache[lang];
+    return voices[slot % voices.length];
+  } catch { return null; }
 }
 
-function _voiceParams(princessId) {
-  const p = (typeof PRINCESSES !== 'undefined' && PRINCESSES && PRINCESSES[princessId]) || null;
-  const v = (p && p.voice) || {};
-  return {
-    pitch: (typeof v.pitch === 'number') ? v.pitch : 1.15,
-    rate: (typeof v.rate === 'number') ? v.rate : 0.95
-  };
+function _voiceParams(id) {
+  const [slot, pitch, rate, volume] = cast[id] || cast.narrator;
+  return { slot, pitch, rate, volume };
 }
 
 // Each new speak bumps _seq; an onDone callback only fires if nothing newer
@@ -196,26 +238,46 @@ function _once(onDone) {
   };
 }
 
-function _speakTTS(text, { pitch = 1.15, rate = 0.95 } = {}, onDone) {
+function _speakTTS(text, params, onDone, waitForVoices = true) {
+  const { slot, pitch, rate, volume } = params;
   if (_muted || !text) { if (onDone) onDone(); return; }
   try {
-    if (!('speechSynthesis' in window)) return;
+    const voice = _pickVoice(slot);
+    // Never send a child's words to a remote speech provider.
+    if (!voice) {
+      // Safari can populate the list asynchronously on first open.
+      if (waitForVoices && window.speechSynthesis?.addEventListener) {
+        const seq = _seq;
+        const retry = () => {
+          clearTimeout(timer);
+          window.speechSynthesis.removeEventListener('voiceschanged', retry);
+          if (seq === _seq) _speakTTS(text, params, onDone, false);
+        };
+        const timer = setTimeout(retry, 900);
+        window.speechSynthesis.addEventListener('voiceschanged', retry);
+      } else if (onDone) onDone();
+      return;
+    }
     _stopTTS();
     const u = new SpeechSynthesisUtterance(String(text));
     u.lang = LANG === 'ES' ? 'es-US' : 'en-US';
     u.pitch = pitch;
     u.rate = rate;
-    u.volume = 1;
-    const voice = _pickVoice(LANG === 'ES' ? 'es' : 'en');
-    if (voice) u.voice = voice;
+    u.volume = volume;
+    u.voice = voice;
     _speaking = true;
-    u.onend = u.onerror = () => { _speaking = false; if (onDone) onDone(); };
+    const token = _seq;
+    u.onend = u.onerror = () => {
+      if (_seq !== token) return;
+      _speaking = false;
+      if (onDone) onDone();
+    };
     window.speechSynthesis.speak(u);
-  } catch (e) { if (onDone) onDone(); }
+  } catch (e) { _speaking = false; if (onDone) onDone(); }
 }
 
 /**
- * Speak one princess line. Tries the ElevenLabs MP3 first; on any load
+ * Speak one princess line. Uses an existing matching clip if local voices are unavailable. On load
  * error (missing file, 404, decode failure) falls back to speechSynthesis
  * with that princess's pitch/rate. Cancels anything in flight first.
  */
@@ -229,7 +291,7 @@ function _speakPrincess(princessId, kind, text, onDone) {
   const textStr = String(text || '');
 
   // Princesses without recorded clips: no MP3 lookup, speak right away.
-  if (NO_CLIP_IDS.includes(princessId)) {
+  if (NO_CLIP_IDS.includes(princessId) || (textStr && _pickVoice(_voiceParams(princessId).slot))) {
     _speakTTS(textStr, _voiceParams(princessId), done);
     return;
   }
@@ -246,6 +308,7 @@ function _speakPrincess(princessId, kind, text, onDone) {
       return;
     }
     const a = new Audio();
+    a.volume = 0.82;
     _currentAudio = a;
     let fellBack = false;
     // A newer line (or stop()) cancels this one: its late load or fallback timer must stay quiet.
@@ -289,6 +352,10 @@ export const Narrator = {
   /** Mute or unmute narration. Muting also stops anything playing. */
   setMuted(m) {
     _muted = !!m;
+    if (bus) {
+      bus.gain.setTargetAtTime(_muted ? 0 : 0.12, _ctx.currentTime, 0.008);
+      if (_muted) bus = null; // old scheduled notes stay silent after unmuting
+    }
     if (_muted) this.stop();
   },
 
@@ -337,6 +404,7 @@ export const Narrator = {
     try {
       if (typeof Audio === 'undefined') { done(); return; }
       const a = new Audio();
+      a.volume = 0.82;
       _currentAudio = a;
       let over = false;
       const finish = () => {
@@ -363,6 +431,7 @@ export const Narrator = {
         }, { once: true });
       }
       a.oncanplaythrough = () => {
+        if (over || _muted || _currentAudio !== a) return;
         _speaking = true;
         const p = a.play();
         if (p && p.catch) p.catch(finish);
@@ -379,13 +448,15 @@ export const Narrator = {
     _stopMP3();
     _speaking = false;
     _seq++;
-    _speakTTS(text, { pitch, rate });
+    const v = _voiceParams('narrator');
+    v.pitch += (pitch - 1.15) * 0.4;
+    v.rate += (rate - 0.95) * 0.5;
+    _speakTTS(text, v);
   }
 };
 
 /* --------------------------- iOS audio care --------------------------- */
-// 1) Ask iOS (Safari 16.4+/17) to treat this as media playback, so voice clips
-//    and chimes keep playing when the ring/silent switch is on silent.
+// 1) Request an ambient session so iOS can honor Silent Mode.
 // 2) After the app is hidden (lock screen, app switch) iOS suspends audio:
 //    resume the AudioContext, paused clips and speech on return, and again on
 //    the very next touch/click/key (iOS only allows resume inside a gesture).
@@ -402,12 +473,12 @@ export function isIOS() {
   } catch (e) { return false; }
 }
 
-function _setPlaybackSession() {
-  try { if (canBypassSilentSwitch()) navigator.audioSession.type = 'playback'; } catch (e) {}
+function _setAmbientSession() {
+  try { if (canBypassSilentSwitch()) navigator.audioSession.type = 'ambient'; } catch (e) {}
 }
 
 function _resumeAll() {
-  _setPlaybackSession();
+  _setAmbientSession();
   try { if (_ctx && _ctx.state !== 'running') _ctx.resume().catch(() => {}); } catch (e) {}
   try {
     if (_currentAudio && _currentAudio.paused && !_currentAudio.ended && _currentAudio.currentTime > 0) {
@@ -421,7 +492,7 @@ let _audioCareOn = false;
 export function installAudioCare() {
   if (_audioCareOn || typeof window === 'undefined') return;
   _audioCareOn = true;
-  _setPlaybackSession();
+  _setAmbientSession();
   const onGesture = () => _resumeAll();
   // Every gesture is cheap to handle and keeps audio unlocked after a lock/unlock.
   ['touchend', 'pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, onGesture, { capture: true, passive: true }));
