@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v59-20261120';
+const CACHE_VERSION = 'v60-20261212';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -128,12 +128,18 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     // Cache each file on its own so one missing clip can't break install.
-    await Promise.all([...PRECACHE_URLS, ...BUILD_URLS].map(async (url) => {
-      try {
-        const res = await fetch(new Request(url, { cache: 'reload' }));
-        if (res.ok) await cache.put(url, res);
-      } catch (e) { /* offline during install: runtime cache will fill it */ }
-    }));
+    // Start the built shell first. Limit simultaneous downloads and cache writes on phones.
+    const pending = [...new Set([...BUILD_URLS, ...PRECACHE_URLS])];
+    async function fill() {
+      while (pending.length) {
+        const url = pending.shift();
+        try {
+          const res = await fetch(new Request(url, { cache: 'reload' }));
+          if (res.ok) await cache.put(url, res);
+        } catch (e) { /* offline during install: runtime cache will fill it */ }
+      }
+    }
+    await Promise.all(Array.from({ length: 6 }, fill));
     await self.skipWaiting();
   })());
 });

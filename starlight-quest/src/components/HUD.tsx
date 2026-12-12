@@ -49,6 +49,20 @@ export const HUD: React.FC<HUDProps> = ({
   nextNPC,
   showNext = false,
 }) => {
+  const starIcon = React.useRef<HTMLSpanElement>(null);
+  const previousStars = React.useRef(stars);
+  React.useEffect(() => {
+    const earned = stars > previousStars.current;
+    previousStars.current = stars;
+    if (!earned || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pop = starIcon.current?.animate?.([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.45) rotate(15deg)', filter: 'drop-shadow(0 0 4px #ffbf24)' },
+      { transform: 'scale(1)' },
+    ], { duration: 460, easing: 'ease-out' });
+    return () => pop?.cancel();
+  }, [stars]);
+
   const nextPrincess = nextNPC ? PRINCESSES[nextNPC] : null;
   const allGlowing = totalLands > 0 && doneCount >= totalLands;
   const pauseButton = (
@@ -73,7 +87,7 @@ export const HUD: React.FC<HUDProps> = ({
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border-2 border-[#ebd373]"
           />
           <div className="flex items-center gap-1 font-black text-amber-800 text-base sm:text-lg tabular-nums" aria-label={`${stars} stars`}>
-            <span aria-hidden="true">⭐</span>
+            <span ref={starIcon} aria-hidden="true">⭐</span>
             <span>{stars}</span>
           </div>
         </div>

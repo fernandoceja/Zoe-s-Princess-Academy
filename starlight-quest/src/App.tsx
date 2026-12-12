@@ -819,6 +819,13 @@ export const App: React.FC = () => {
 
     // Init Input, audio care and the 3D Canvas
     Input.init();
+    // A keyup can go to another tab. Drop held keys and queued actions on focus loss.
+    const releaseKeys = () => {
+      Input._keys = Object.create(null);
+      Input._interactEdge = Input._pauseEdge = false;
+    };
+    window.addEventListener('blur', releaseKeys);
+    document.addEventListener('visibilitychange', releaseKeys);
     startPadNav();
     installAudioCare();
     Input.onGamepadChange = (connected: boolean) => {
@@ -937,6 +944,8 @@ export const App: React.FC = () => {
     }
 
     return () => {
+      window.removeEventListener('blur', releaseKeys);
+      document.removeEventListener('visibilitychange', releaseKeys);
       if (coverObserver) coverObserver.disconnect();
       if (worldRef.current) {
         worldRef.current.dispose();
