@@ -124,7 +124,7 @@ export const PRINCESSES = {
 // NO_CLIP_IDS — princesses with no recorded MP3 clips: the narrator skips the clip lookup and
 // speaks right away with the speech voice. Remove an id once her clips are recorded.
 // Ariel, Anna, Tiana and Aurora have EN clips (Nov 16); Moana and Jasmine still have none.
-export const NO_CLIP_IDS = ['moana', 'jasmine'];
+export const NO_CLIP_IDS = []; // Dec 12, 2026: Moana and Jasmine got recorded clips too.
 
 export const NPC_ORDER = ['belle', 'elsa', 'rapunzel', 'cinderella', 'ariel', 'moana', 'jasmine', 'anna', 'tiana', 'aurora'];
 

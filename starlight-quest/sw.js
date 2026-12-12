@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v61-20261212';
+const CACHE_VERSION = 'v62-20261212';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -74,6 +74,35 @@ const PRECACHE_URLS = [
   '../assets/audio/EN/princess_aurora_greeting_01.mp3',
   '../assets/audio/EN/princess_aurora_praise_01.mp3',
   '../assets/audio/EN/princess_aurora_encourage_01.mp3',
+  '../assets/audio/EN/princess_belle_intro_01.mp3',
+  '../assets/audio/EN/princess_belle_complete_01.mp3',
+  '../assets/audio/EN/princess_elsa_intro_01.mp3',
+  '../assets/audio/EN/princess_elsa_complete_01.mp3',
+  '../assets/audio/EN/princess_rapunzel_intro_01.mp3',
+  '../assets/audio/EN/princess_rapunzel_complete_01.mp3',
+  '../assets/audio/EN/princess_cinderella_intro_01.mp3',
+  '../assets/audio/EN/princess_cinderella_complete_01.mp3',
+  '../assets/audio/EN/princess_ariel_intro_01.mp3',
+  '../assets/audio/EN/princess_ariel_complete_01.mp3',
+  '../assets/audio/EN/princess_moana_greeting_01.mp3',
+  '../assets/audio/EN/princess_moana_praise_01.mp3',
+  '../assets/audio/EN/princess_moana_encourage_01.mp3',
+  '../assets/audio/EN/princess_moana_intro_01.mp3',
+  '../assets/audio/EN/princess_moana_complete_01.mp3',
+  '../assets/audio/EN/princess_jasmine_greeting_01.mp3',
+  '../assets/audio/EN/princess_jasmine_praise_01.mp3',
+  '../assets/audio/EN/princess_jasmine_encourage_01.mp3',
+  '../assets/audio/EN/princess_jasmine_intro_01.mp3',
+  '../assets/audio/EN/princess_jasmine_complete_01.mp3',
+  '../assets/audio/EN/princess_anna_intro_01.mp3',
+  '../assets/audio/EN/princess_anna_complete_01.mp3',
+  '../assets/audio/EN/princess_tiana_intro_01.mp3',
+  '../assets/audio/EN/princess_tiana_complete_01.mp3',
+  '../assets/audio/EN/princess_aurora_intro_01.mp3',
+  '../assets/audio/EN/princess_aurora_complete_01.mp3',
+  '../assets/audio/EN/princess_belle_finale_01.mp3',
+  '../assets/audio/EN/narrator_title_01.mp3',
+  '../assets/audio/EN/narrator_pause_01.mp3',
   '../assets/audio/ES/princess_belle_greeting_01.mp3',
   '../assets/audio/ES/princess_belle_praise_01.mp3',
   '../assets/audio/ES/princess_belle_encourage_01.mp3',

@@ -52,6 +52,7 @@ ok(p.length === 0, 'plan: an emoji alone says nothing');
 // 4. Every spoken word is either in a clip or in a speech part, nothing lost, nothing added.
 for (const id of Object.keys(C.CLIP_LINES.EN)) for (const kind of C.CLIP_KINDS) {
   const t = C.CLIP_LINES.EN[id][kind];
+  if (!t) continue; // she has no clip of this kind (e.g. only Belle has a finale)
   const line = `Good try. ${t} One more look!`;
   const plan = C.linePlan('EN', id, line, NO_CLIP_IDS);
   ok(C.norm(plan.map((x) => x.text).join(' ')) === C.norm(line), `plan: ${id} ${kind} keeps every word`);
@@ -77,8 +78,10 @@ calls.length = 0;
 C.sayLine(fake, 'EN', 'ariel', 'Oh, that was wonderful!', undefined, ['ariel']);
 ok(calls.length === 1 && calls[0][0] === 'tts', 'sayLine: NO_CLIP_IDS princess uses speech');
 
-// 6. Greetings: Cinderella's talks about choosing a grade, so it never shows.
-ok(C.greetingLine('EN', 'cinderella') === undefined, 'greeting: Cinderella has none in the game');
+// 6. Greetings: every princess has one that fits the game (Dec 12, 2026 voice pass).
+ok(C.greetingLine('EN', 'cinderella') === C.CLIP_LINES.EN.cinderella.greeting, 'greeting: Cinderella has hers');
+ok(C.greetingLine('EN', 'moana') === C.CLIP_LINES.EN.moana.greeting, 'greeting: Moana has hers');
+ok(C.greetingLine('EN', 'jasmine') === C.CLIP_LINES.EN.jasmine.greeting, 'greeting: Jasmine has hers');
 ok(C.greetingLine('EN', 'belle') === belle.greeting, 'greeting: Belle has hers');
 
 // 7. Wiring: the screens speak through say.js, and the engine's stop() cancels a line's follow-up.

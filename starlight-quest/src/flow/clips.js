@@ -6,7 +6,7 @@
  * is read by the speech voice. Imports nothing, so node tests can load it.
  */
 
-export const CLIP_KINDS = ['greeting', 'praise', 'encourage'];
+export const CLIP_KINDS = ['greeting', 'praise', 'encourage', 'intro', 'complete', 'finale'];
 
 // What each recorded clip says, word for word. Missing kinds have no file in that language.
 export const CLIP_LINES = {
@@ -15,42 +15,77 @@ export const CLIP_LINES = {
       greeting: "Hello, I'm Belle. I love stories. Shall we read together?",
       praise: 'Yes, what a wonderful reader!',
       encourage: "Almost. Let's look one more time.",
+      intro: "Oh no! My storybook blew apart. The pages are hiding in the library. Will you help me find them? Read a page with me, and we will put it back together.",
+      complete: "You did it! My storybook is whole again. Every page is home, thanks to you.",
+      finale: "You did it, Zoe! All ten lands are glowing together! Your kindness brought the Starlight Crown back to the castle. Every friend and every kingdom shines because you kept trying. Thank you for learning and exploring with us. Shine on!",
     },
     elsa: {
       greeting: "Hello, I'm Elsa. Numbers sparkle when we try. Let's begin.",
       praise: 'Yes, your number magic sparkled!',
       encourage: 'Almost! Count with me one more time.',
+      intro: "Brrr! My bridges froze solid. Each one needs just the right number of snowflakes to sparkle again. Count with me, and we will cross together!",
+      complete: "All five bridges sparkle! You are a counting star. Now we can visit everyone in Frostfall Peaks.",
     },
     rapunzel: {
       greeting: "Hi, I'm Rapunzel. Every question is a new lantern. Let's explore!",
       praise: 'Yes! You lit up that answer!',
       encourage: 'Look closer. What do you notice?',
+      intro: "Oh no, my flowers fell asleep! They need the things every plant needs to wake up and grow. Help me wake them, and the meadow will bloom!",
+      complete: "Yay! The whole garden is awake and blooming. The flowers are dancing just for you!",
     },
     cinderella: {
-      // Her greeting talks about picking a grade (the old Academy screen), so the game never shows it.
-      greeting: "Hello, I'm Cinderella. Choose any grade you like. I'll stay right here.",
+      greeting: "Hello, I'm Cinderella. Every minute with you is magical. Shall we begin?",
       praise: 'Yes, kind and clever!',
       encourage: 'Almost! Kind learners try again!',
+      intro: "Oh my! All the village clocks fell asleep. The clock tower stopped, and nobody knows the time! Read each clock with me, and we will wind them all back up.",
+      complete: "Tick tock! Every clock in the village is chiming. You saved the day before midnight!",
     },
     ariel: {
       greeting: "Oh, hello! I'm Ariel. I would love to learn with you.",
       praise: 'Oh, that was wonderful!',
       encourage: "Almost! Let's try once more.",
+      intro: "Hello! Welcome to Seashell Cove. My seashells love to sing, but their songs got mixed up. Can you find the words that sound the same? Then the shells can sing again!",
+      complete: "You did it! The shells are singing again. Every word found its friend, thanks to you.",
     },
     anna: {
       greeting: "Hi, I'm Anna. Okay, ready? Let's go on a reading adventure!",
       praise: 'Yes! What a reading adventure!',
       encourage: "Almost. Let's try that page again.",
+      intro: "Hello! Welcome to Sunny Fjord Harbor. A big wind mixed up our welcome signs, and the boats cannot read them. Can you fix each sentence? Then the boats can sail in!",
+      complete: "You did it! The harbor signs are fixed. Now every boat can read them. Thank you!",
     },
     tiana: {
       greeting: "Hey there. I'm Tiana. We work hard and we shine. Let's get started.",
       praise: 'Yes, hard work shines!',
       encourage: 'Almost. Work it one more time.',
+      intro: "Hello! Welcome to Firefly Bayou. I run the vegetable stand. The rain smudged my tally board! Can you help me count with tally marks? Then every basket is counted!",
+      complete: "You did it! Every basket is counted. My tally board is as good as new. Thank you!",
     },
     aurora: {
       greeting: 'Hello, I am Aurora. Let us make today a little more magical.',
       praise: 'Yes, that was lovely work.',
       encourage: 'Almost. Softly, try again.',
+      intro: "Welcome to Rosewood Glen! The word garden needs your help. Let us find naming words and action words together!",
+      complete: "The word garden is shining again! You found naming words and action words. Thank you!",
+    },
+    moana: {
+      greeting: "Hello! I'm Moana. The ocean chose us for an adventure. Let's sail!",
+      praise: "Yes! You found the way!",
+      encourage: "Almost! The ocean is calling. Try once more.",
+      intro: "Hello! Welcome to Wayfinder Isle. My island path is made of shape stones, but they got scattered. Can you name them? Then the path will be whole again!",
+      complete: "You did it! The path is whole again. Every shape stone is home, thanks to you.",
+    },
+    jasmine: {
+      greeting: "Hello, I'm Jasmine. A whole new world of stories is waiting. Let's explore!",
+      praise: "Yes! That was a magical answer!",
+      encourage: "Almost! Look at the lanterns once more.",
+      intro: "Hello! Welcome to the Moonlit Palace Garden. My story lanterns got mixed up, so the garden cannot tell its stories. Can you put each story in order? Then the lanterns will glow again!",
+      complete: "You did it! The lanterns are glowing again. Every story is in the right order, thanks to you.",
+    },
+    zoe: {
+      greeting: "Hi! I'm Zoe. Let's go on a starlight adventure together!",
+      praise: "Yes! You did it! Hooray!",
+      encourage: "Almost! You can do it. Try again!",
     },
   },
   // What the Spanish clips say (transcribed Nov 16). Only these kinds have Spanish files.
@@ -77,8 +112,8 @@ export const CLIP_LINES = {
   },
 };
 
-// Greetings that fit the game (Cinderella's talks about choosing a grade).
-const GREETING_UNUSED = ['cinderella'];
+// Greetings that do not fit the game (none since the Dec 12, 2026 voice pass).
+const GREETING_UNUSED = [];
 
 /** Lowercase words only: no punctuation, emoji or extra spaces. "Hello, I'm Belle!" -> "hello im belle". */
 export function norm(text) {

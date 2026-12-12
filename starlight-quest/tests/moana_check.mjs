@@ -156,7 +156,7 @@ ok(shapeSVG({ shape: 'nope' }).includes('<svg') && !/NaN/.test(shapeSVG({})), 'u
 
 // Wiring and story lines
 ok(NPC_ORDER.includes('moana') && NPC_ORDER.indexOf('moana') === NPC_ORDER.indexOf('ariel') + 1, 'moana follows ariel in NPC_ORDER');
-ok(NO_CLIP_IDS.includes('moana'), 'moana uses the speech voice (no clips)');
+ok(!NO_CLIP_IDS.includes('moana'), 'moana has recorded clips (Dec 12, 2026)');
 ok(PRINCESSES.moana.landName === 'Wayfinder Isle' && QUESTS.moana.title === 'The Shape Stones', 'land name and title');
 ok(/Moana/.test(PARENT_CORNER_HTML) && /1\.G\.A\.1/.test(PARENT_CORNER_HTML) && /1\.G\.A\.2/.test(PARENT_CORNER_HTML), 'Parent Corner row with the standard');
 const lines = [...QUESTS.moana.intro, ...QUESTS.moana.complete, QUESTS.moana.title, QUESTS.moana.questName];
