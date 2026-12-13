@@ -461,7 +461,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           // Every card has a picture, and a speaker that reads it, unless hearing it gives the answer away (playfix.js).
           const hear = canHearChoices(npcId, round, view.choices.map((c) => c.label));
           return (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-4">
+          <div className={`grid grid-cols-1 ${round.clock ? "" : "sm:grid-cols-3"} gap-2.5 sm:gap-3 mt-4`}>
             {view.choices.map((choice, ci) => {
               const isPicked = !!feedback && feedback.pickedId === choice.id;
               let btnStyle =
@@ -482,7 +482,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
                     disabled={locked}
                     onClick={() => { if (!cooling) onPick(choice.id); }}
                     aria-label={say || undefined}
-                    className={`flex-1 min-w-0 min-h-[64px] sm:min-h-[80px] p-3 rounded-2xl border-3 font-read font-bold text-read flex items-center justify-center gap-2 text-center shadow-sm active:scale-95 transition-all select-none ${btnStyle}`}
+                    className={`flex-1 min-w-0 min-h-[64px] sm:min-h-[80px] ${round.clock ? "px-1 py-2" : "p-3"} rounded-2xl border-3 font-read font-bold text-read flex items-center justify-center gap-2 text-center shadow-sm active:scale-95 transition-all select-none ${btnStyle}`}
                   >
                     {card.pic && <span className={`${card.text ? 'text-3xl' : 'text-5xl'} shrink-0`} aria-hidden="true">{card.pic}</span>}
                     {card.dots > 0 && (

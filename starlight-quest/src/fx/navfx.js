@@ -412,6 +412,15 @@ function updateGuide(p, dt) {
   setTrailColors(g, nav.today);   // her friend's colors (only changes when the princess does)
   const pad = g.pad;
   const show = nav.opts.getPhase() === 'roam' && !nav.hideGuide && !nav.flight && !!pad;
+  // The follow camera faces -Z. Keep a compass even after the sparkle trail fades.
+  const bearing = document.getElementById('zsq-bearing');
+  if (bearing) {
+    bearing.hidden = !pad || !!nav.flight || guideArrived(p.x, p.z, pad);
+    if (!bearing.hidden) {
+      const angle = Math.atan2(pad.x - p.x, p.z - pad.z);
+      bearing.firstElementChild.style.transform = `rotate(${angle}rad)`;
+    }
+  }
   stepGuide(s, { target: pad ? nav.today : null, arrived: !!pad && guideArrived(p.x, p.z, pad), show, dt });
   if (s.alpha <= 0.001 || !s.target) { g.points.visible = false; if (!s.target || s.reached) g.plan = null; return; }
   // Route: worked out for a new target, and again when she wanders off it.
@@ -481,6 +490,11 @@ export const navApi = {
     if (!spot || nav.flight || !nav.scene) return false;
     nav.flight = { npc: npcId, spot, t: 0, moved: false, onLand };
     return true;
+  },
+  cancelFlight() {
+    if (!nav.flight) return;
+    nav.flight = null;
+    setVeil(0);
   },
   isFlying() { return !!nav.flight; },
   /** Today's path gems still to find: [{ id, x, z }] (src/flow/pathgems.js pathGemSpots minus the ones picked up). */

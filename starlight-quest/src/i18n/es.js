@@ -91,6 +91,14 @@ export function esWord(label) {
 // Exact sentences (the stories, the screens, praise). Keys are English as shown; values are 1st-grade Spanish.
 export const ES_EXACT = {
   // Praise, hints, reveal pieces
+  'Ready for another adventure?': '¿Lista para otra aventura?',
+  'Back to world': 'Volver al mundo', 'Back to title': 'Volver al inicio', 'Play again': 'Jugar otra vez',
+  'More colors at 10 ⭐': 'Más colores con 10 ⭐', 'Earn 1 more star!': '¡Gana 1 estrella más!',
+  'Finish the quest to unlock!': '¡Termina la misión para desbloquear!',
+  'Where does the short hand point?': '¿Adónde apunta la manecilla corta?',
+  "The long hand says o'clock.": 'La manecilla larga marca la hora en punto.',
+  'Which number did the short hand just pass?': '¿Qué número acaba de pasar la manecilla corta?',
+  'It is half past.': 'Es la hora y media.',
   'Good try!': '¡Buen intento!', 'Try again.': 'Intenta otra vez.', 'Nice try!': '¡Buen intento!',
   "That's okay!": '¡Está bien!', "Let's keep going!": '¡Sigamos!', 'Lovely!': '¡Qué lindo!',
   'Wonderful! You did it!': '¡Maravilloso! ¡Lo lograste!', 'Amazing work, superstar!': '¡Gran trabajo, superestrella!',
@@ -399,6 +407,10 @@ const RULES = [
   [/^💬 Tap (\w+) to talk ✨$/, (m) => `💬 Toca a ${m[1]} para hablar ✨`],
   [/^💬 Click (\w+) \(or press E\) ✨$/, (m) => `💬 Haz clic en ${m[1]} (o presiona E) ✨`],
   [/^💬 Press ✕ to talk to (\w+) ✨$/, (m) => `💬 Presiona ✕ para hablar con ${m[1]} ✨`],
+  [/^Next: (\w+)$/, (m) => `Siguiente: ${m[1]}`],
+  [/^Earn (\d+) more stars!$/, (m) => `¡Gana ${m[1]} estrellas más!`],
+  [/^Explore (.+)!$/, (m) => land(m[1]) && `¡Explora ${land(m[1])}!`],
+  [/^You reached (\d+) stars!$/, (m) => `¡Llegaste a ${m[1]} estrellas!`],
   [/^You earned (\d+) stars!$/, (m) => `¡Ganaste ${m[1]} estrellas!`],
   [/^(.+) (is|are) waiting\.$/, (m) => `¡${m[1].replace(/ and /g, ' y ')} ${m[2] === 'is' ? 'te espera' : 'te esperan'}!`],
 ];

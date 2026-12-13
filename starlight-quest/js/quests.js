@@ -1444,8 +1444,8 @@ function _cinderellaRound(h, m, digital) {
     prompt: 'What time is the clock showing?',
     choices: opts, answer: ans,
     hint: m === 0
-      ? "Good try! The long hand is on the 12. That means o'clock. Where is the short hand?"
-      : 'Good try! The long hand is on the 6. That means half past. The short hand just passed which number?',
+      ? "Good try! Where does the short hand point? The long hand says o'clock."
+      : 'Good try! Which number did the short hand just pass? It is half past.',
     clock: { hour: h, minute: m },
   };
 }

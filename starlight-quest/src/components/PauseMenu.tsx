@@ -4,6 +4,8 @@ import { PAUSE, pauseSay, spoken, SPEAK_TAP_MS } from '../flow/screens.js';
 
 interface PauseMenuProps {
   onResume: () => void;
+  onWorld?: () => void;
+  onTitle: () => void;
   onOpenWardrobe: () => void;
   onOpenTreasureBook: () => void;
   onOpenTutorial: () => void;
@@ -11,7 +13,7 @@ interface PauseMenuProps {
 }
 
 export const PauseMenu: React.FC<PauseMenuProps> = ({
-  onResume,
+  onResume, onWorld, onTitle,
   onOpenWardrobe,
   onOpenTreasureBook,
   onOpenTutorial,
@@ -53,6 +55,12 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
             <span>{PAUSE.resume}</span>
           </button>
 
+          {onWorld && (
+            <button className="min-h-[60px] bg-mint text-night rounded-2xl font-bold text-lg" onClick={onWorld}>
+              ↩ Back to world
+            </button>
+          )}
+
           {/* Wardrobe */}
           <button
             onClick={() => tap('wardrobe', PAUSE.wardrobe, onOpenWardrobe)}
@@ -87,6 +95,9 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           >
             <span>📊</span>
             <span>{PAUSE.parent}</span>
+          </button>
+          <button className="min-h-[60px] bg-white border-2 border-lilac text-night rounded-2xl font-bold text-lg" onClick={onTitle}>
+            🏰 Back to title
           </button>
         </div>
       </div>
