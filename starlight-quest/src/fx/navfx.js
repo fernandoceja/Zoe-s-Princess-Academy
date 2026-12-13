@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — navigation layer (Nov 17): makes the world easier to get around.
  *   Item 1: a soft glowing sparkle trail on the ground from Zoe to today's princess (src/flow/guide.js).
- *   Item 2: fly to a land from the Kingdom Map: a 1.5 s sparkle flight (src/flow/flight.js).
+ *   Item 2: fly to a land from the Kingdom Map: a 1 s sparkle flight (src/flow/flight.js).
  *   Item 3: gems on the paths between lands, picked up by walking over them (src/flow/pathgems.js).
  *   Item 4: little friends in the open grass that react to a tap or to Zoe walking up (src/flow/critters.js).
  * The 3D world (js/world.js) is hash-locked, so this file never edits it: it runs on each drawn world frame
@@ -394,7 +394,7 @@ function updateFlight(player, dt) {
   if (f.t === 0) nav.bursts.fire(p.x, 0.6, p.z, 0xffd36b, 0.8);
   f.t += dt;
   const k = flightFrame(f.t, calm());
-  setVeil(k.cover * 0.95);
+  setVeil(Math.max(f.moved ? 0 : 0.28, k.cover * 0.95));
   if (k.moved && !f.moved) { f.moved = true; p.x = f.spot.x; p.z = f.spot.z; }
   p.y = k.lift;
   if (k.done) {
@@ -417,6 +417,8 @@ function updateGuide(p, dt) {
   if (bearing) {
     bearing.hidden = !pad || !!nav.flight || guideArrived(p.x, p.z, pad);
     if (!bearing.hidden) {
+      const near = Math.hypot(pad.x - p.x, p.z - pad.z) < 12;
+      bearing.toggleAttribute('data-near', near);
       const angle = Math.atan2(pad.x - p.x, p.z - pad.z);
       bearing.firstElementChild.style.transform = `rotate(${angle}rad)`;
     }
@@ -484,10 +486,11 @@ export const navApi = {
   setToday(npcId) { nav.today = npcId || null; },
   /** True while the Kingdom Map's firefly trail is leading her (the guide waits). */
   setFirefliesActive(on) { nav.hideGuide = !!on; },
-  /** Fly Zoe to a princess's land (1.5 s). onLand runs once she is down. Returns false for an unknown land or while already flying. */
+  /** Fly Zoe to a princess's land (1 s). onLand runs once she is down. Returns false for an unknown land or while already flying. */
   flyTo(npcId, onLand) {
     const spot = landingSpot(npcId);
     if (!spot || nav.flight || !nav.scene) return false;
+    setVeil(0.28); // acknowledge the tap even before the next 3D frame
     nav.flight = { npc: npcId, spot, t: 0, moved: false, onLand };
     return true;
   },

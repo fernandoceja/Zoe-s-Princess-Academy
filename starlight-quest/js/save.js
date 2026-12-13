@@ -242,6 +242,16 @@ export function merge(raw) {
   out.weekMeta = sanitizeWeekMeta(raw.weekMeta);
   out.spellTests = sanitizeSpellTests(raw.spellTests);
   out.skills = sanitizeSkills(raw.skills);
+  // Optional aggregate counters. Older saves have only rolling mastery samples.
+  const practice = raw.practice;
+  if (practice && typeof practice.since === 'string' && DAY_RE.test(practice.since)
+      && Number.isSafeInteger(practice.total) && practice.total > 0) {
+    out.practice = { since: practice.since, total: practice.total, counts: {} };
+    for (const id of SKILL_IDS) {
+      const n = practice.counts?.[id];
+      if (Number.isSafeInteger(n) && n > 0 && n <= practice.total) out.practice.counts[id] = n;
+    }
+  }
 
   return out;
 }

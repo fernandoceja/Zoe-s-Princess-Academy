@@ -274,7 +274,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
                 key={i}
                 disabled={isUsed || locked}
                 onClick={() => handleTileTap(t)}
-                className={`min-h-[60px] min-w-[60px] px-3 py-1.5 rounded-xl border-2 font-read font-bold text-tile shadow-sm transition-all active:scale-95 ${
+                className={`min-h-[60px] min-w-[60px] max-w-full px-3 py-1.5 rounded-xl border-2 font-read font-bold text-tile shadow-sm transition-all active:scale-95 ${
                   isUsed
                     ? 'opacity-30 bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed'
                     : isGlow
@@ -332,7 +332,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
     };
     return (
       <div className="my-3 flex flex-col items-center gap-3">
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="grid w-full gap-2">
           {sortedItems.map((item, i) => {
             const isBounced = !!bounced && bounced.i === i;
             const pic = wordPicture(item.name);   // a picture where one fits (it never names the jar or bin)
@@ -364,7 +364,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
                     <button
                       key={b}
                       onClick={() => handleSortItem(i, bi)}
-                      className="min-h-[72px] min-w-[72px] px-3 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-200 text-2xl font-read font-bold text-purple-900 active:scale-95"
+                      className="max-w-full min-h-[72px] min-w-[72px] px-3 py-1 rounded-xl bg-purple-100 hover:bg-purple-200 border-2 border-purple-200 text-2xl font-read font-bold text-purple-900 active:scale-95"
                     >
                       {b}
                     </button>
@@ -461,7 +461,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           // Every card has a picture, and a speaker that reads it, unless hearing it gives the answer away (playfix.js).
           const hear = canHearChoices(npcId, round, view.choices.map((c) => c.label));
           return (
-          <div className={`grid grid-cols-1 ${round.clock ? "" : "sm:grid-cols-3"} gap-2.5 sm:gap-3 mt-4`}>
+          <div className="grid grid-cols-1 gap-2.5 mt-4">
             {view.choices.map((choice, ci) => {
               const isPicked = !!feedback && feedback.pickedId === choice.id;
               let btnStyle =
@@ -482,17 +482,17 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
                     disabled={locked}
                     onClick={() => { if (!cooling) onPick(choice.id); }}
                     aria-label={say || undefined}
-                    className={`flex-1 min-w-0 min-h-[64px] sm:min-h-[80px] ${round.clock ? "px-1 py-2" : "p-3"} rounded-2xl border-3 font-read font-bold text-read flex items-center justify-center gap-2 text-center shadow-sm active:scale-95 transition-all select-none ${btnStyle}`}
+                    className={`flex-1 min-w-0 min-h-[64px] px-2 py-2 sm:px-4 rounded-2xl border-3 font-read font-bold text-read flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center shadow-sm active:scale-95 transition-all select-none ${btnStyle}`}
                   >
                     {card.pic && <span className={`${card.text ? 'text-3xl' : 'text-5xl'} shrink-0`} aria-hidden="true">{card.pic}</span>}
                     {card.dots > 0 && (
-                      <span className="flex flex-wrap gap-0.5 max-w-[4.5rem] shrink-0" aria-hidden="true">
+                      <span className="flex flex-wrap justify-center gap-0.5 max-w-[3.625rem] shrink-0" aria-hidden="true">
                         {Array.from({ length: card.dots }, (_, d) => (
                           <span key={d} className={`w-2.5 h-2.5 rounded-full ${d < 10 ? 'bg-amber-400' : 'bg-sky-400'}`} />
                         ))}
                       </span>
                     )}
-                    {card.text && <span className="leading-tight break-words min-w-0">{card.text}</span>}
+                    {card.text && <span className="leading-tight max-w-full">{card.text}</span>}
                   </button>
                   {hear && say && (
                     <button

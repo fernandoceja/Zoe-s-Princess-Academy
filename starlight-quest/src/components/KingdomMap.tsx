@@ -30,7 +30,12 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ doneIds, todayStar, play
     return () => { window.removeEventListener('keydown', onKey); if (!pickedRef.current) Narrator.stop(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const go = (npc: string, mode: 'fly' | 'walk') => { setArmed(null); pickedRef.current = true; onPick(npc, mode); };
+  const go = (npc: string, mode: 'fly' | 'walk') => {
+    if (pickedRef.current) return;
+    pickedRef.current = true;
+    setArmed(null);
+    onPick(npc, mode);
+  };
   const pick = (l: Land) => {
     if (!l.open) { Narrator.speakText(landSay(name(l.npc), false) + ' ' + KINGDOM_MAP.closed + '.', { pitch: 1.15, rate: 0.95 }); return; }
     if (armed === l.npc) { go(l.npc, 'fly'); return; }

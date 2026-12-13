@@ -238,28 +238,38 @@ export function kingdomLands(search) {
 
 // --- geometry helpers ---
 const _d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-// The inner disc reaches all four original lands. Outside it, slide along the
-// nearest path's broad verge, including a full playable disc at each endpoint.
+// Only the plaza, decorated lands and paths are walkable. Project a step
+// outside their union to its nearest edge. Return true when we held Zoe back.
+const landCenters = kingdomLands().map(l => l.center);
+const hub = { x: 0, z: 0 };
 export function boundWalk(p, paths) {
-  const radius = Math.hypot(p.x, p.z);
-  const inner = LAND_DIST + LAND_DISC_R + 1;
-  if (radius <= inner) return;
-  let limit = inner, distance = radius, x = 0, z = 0;
-  const verge = LAND_DISC_R + 1;
-  for (const path of paths) {
-    if (path.kind !== 'branch') continue;
-    const near = closestOnSegment(p, path.from, path.to);
-    const d = _d(p, near);
-    if (d <= verge) return;
-    if (d - verge < distance - limit) {
-      limit = verge;
+  let distance = Math.hypot(p.x, p.z);
+  let limit = LAND_DIST - LAND_DISC_R + 2;
+  if (distance <= limit) return false;
+  let center = hub;
+  for (const land of landCenters) {
+    const d = _d(p, land);
+    if (d <= LAND_DISC_R) return false;
+    if (d - LAND_DISC_R < distance - limit) {
+      center = land;
       distance = d;
-      x = near.x;
-      z = near.z;
+      limit = LAND_DISC_R;
     }
   }
-  p.x = x + (p.x - x) * limit / distance;
-  p.z = z + (p.z - z) * limit / distance;
+  const verge = PATH_WIDTH / 2 + 2;
+  for (const path of paths) {
+    const near = closestOnSegment(p, path.from, path.to);
+    const d = _d(p, near);
+    if (d <= verge) return false;
+    if (d - verge < distance - limit) {
+      center = near;
+      distance = d;
+      limit = verge;
+    }
+  }
+  p.x = center.x + (p.x - center.x) * limit / distance;
+  p.z = center.z + (p.z - center.z) * limit / distance;
+  return true;
 }
 
 function closestOnSegment(p, a, b) {
@@ -343,13 +353,28 @@ export function trailRoute(start, npcId, colliders = [], search) {
   const s = { x: start.x, z: start.z }, pad = land.pad;
   if (_d(s, land.center) <= LAND_DISC_R) return avoidColliders([s, pad], colliders);
   const { nodes, edges } = walkGraph(search);
-  // Entry: the nearest point on any path.
+  // Only take a shortcut if Zoe can follow it without hitting a meadow edge.
+  const paths = pathSegments();
+  const inside = !boundWalk({ ...s }, paths);
+  const crossesEdge = route => inside && sampleTrail(route, 0.75).some(p => boundWalk(p, paths));
+  // Entry: the nearest reachable point on any path.
   const otherPads = kingdomLands(search).filter((l) => l.npc !== npcId).map((l) => l.pad);
   let best = null;
   edges.forEach(([a, b], i) => {
-    const q = closestOnSegment(s, nodes[a], nodes[b]);
+    let q = closestOnSegment(s, nodes[a], nodes[b]);
+    // Both the branch and its spur pass the same princess. Join on the
+    // hub side of her pad instead of sending Zoe across an empty meadow.
+    const padNear = otherPads.find(o => _d(o, q) < 3);
+    if (padNear) {
+      const t = Math.min(1, 3 / _d(nodes[a], padNear));
+      q = closestOnSegment({
+        x: padNear.x + t * (nodes[a].x - padNear.x),
+        z: padNear.z + t * (nodes[a].z - padNear.z),
+      }, nodes[a], nodes[b]);
+    }
     let d = _d(s, q);
-    if (otherPads.some((o) => _d(o, q) < 3)) d += 1000;   // never step onto the path right where another princess stands
+    if (best && d >= best.d) return;
+    if (crossesEdge([s, q])) d += 2000;
     if (!best || d < best.d) best = { d, i, q };
   });
   const [ea, eb] = edges[best.i];
@@ -378,7 +403,7 @@ export function trailRoute(start, npcId, colliders = [], search) {
   const viaPaths = dedupeRoute(avoidColliders([s, ...chain], colliders));
   // Walking the paths is nicest, but if that is a long detour (she is far out on the grass) lead her straight across instead.
   const straight = dedupeRoute(avoidColliders([s, pad], colliders));
-  return routeLen(viaPaths) <= 1.6 * routeLen(straight) + 6 ? viaPaths : straight;
+  return routeLen(viaPaths) <= 1.6 * routeLen(straight) + 6 || crossesEdge(straight) ? viaPaths : straight;
 }
 
 /** Dots along a route: [{x, z, arc}] every `spacing` units (the first one is one step in), at most `max`. */

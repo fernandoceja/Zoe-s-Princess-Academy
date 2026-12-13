@@ -92,6 +92,9 @@ export function esWord(label) {
 export const ES_EXACT = {
   // Praise, hints, reveal pieces
   'Ready for another adventure?': '¿Lista para otra aventura?',
+  "Let's stay where the magic is!": '¡Quedémonos donde hay magia!',
+  'More outfits': 'Más opciones', '+1 gem!': '¡+1 gema!',
+  'Near': 'Cerca', 'Far': 'Lejos',
   'Back to world': 'Volver al mundo', 'Back to title': 'Volver al inicio', 'Play again': 'Jugar otra vez',
   'More colors at 10 ⭐': 'Más colores con 10 ⭐', 'Earn 1 more star!': '¡Gana 1 estrella más!',
   'Finish the quest to unlock!': '¡Termina la misión para desbloquear!',
