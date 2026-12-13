@@ -38,6 +38,15 @@ export function skillOf(npcId, round) {
   return null;
 }
 
+// Count each resolved question once, including practice replays and partial
+// quests. An untagged round still counts toward the overall practice total.
+export function countPractice(save, npcId, round, day) {
+  const practice = save.practice ||= { since: day, total: 0, counts: {} };
+  practice.total++;
+  const id = skillOf(npcId, round);
+  if (id) practice.counts[id] = (practice.counts[id] || 0) + 1;
+}
+
 /** File one finished quest's first-try results under their skills (keeps the last 10 per skill). The caller saves. */
 export function recordSkillResults(saveData, npcId, results, day) {
   if (!saveData.skills || typeof saveData.skills !== 'object') saveData.skills = {};

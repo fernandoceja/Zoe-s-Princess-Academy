@@ -445,13 +445,28 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
           {/* School skills (M5): Mastered / Practicing / Not started */}
           <div className="p-4 bg-white rounded-2xl border-2 border-indigo-200 shadow-xs">
             <h3 className="text-sm font-black text-indigo-950 mb-1">School skills</h3>
+            <p className="text-sm font-bold text-indigo-900">
+              {Save.data.practice
+                ? `${Save.data.practice.total} quest questions completed since ${Save.data.practice.since}`
+                : 'Practice totals start with the next quest question.'}
+            </p>
             <p className="text-xs text-slate-600 mb-2">
+              Includes replays, partial quests and answers shown after hints. Retries count once.
+              Tests are separate. Only some questions match the skills below.
+              Older saves keep recent results but no totals.
+            </p>
+            <p className="text-xs text-slate-600 mb-2">
+              Mastery uses up to 10 recent questions per skill from finished quests across days.
               Mastered means 8 of her last 10 first-try answers were right, on at least 2 different days.
             </p>
             <ul className="flex flex-col gap-1">
               {skillRows(Save.data).map((r: any) => (
                 <li key={r.id} className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-bold text-slate-800">{r.label}</span>
+                  <span className="font-bold text-slate-800">{r.label}
+                    {Save.data.practice && <span className="block text-indigo-800">
+                      Practiced {Save.data.practice.counts[r.id] || 0} times since {Save.data.practice.since}
+                    </span>}
+                  </span>
                   <span className="text-right">
                     <span
                       className={
@@ -461,9 +476,9 @@ export const ParentCorner: React.FC<ParentCornerProps> = ({
                           : 'bg-slate-100 text-slate-600')
                       }
                     >
-                      {r.status === 'mastered' ? 'Mastered' : r.status === 'practicing' ? 'Practicing' : 'Not started'}
+                      {r.status === 'mastered' ? 'Mastered' : r.status === 'practicing' ? 'Practicing' : 'No sample'}
                     </span>
-                    <span className="block text-[11px] text-slate-500">{r.detail}</span>
+                    {r.status !== 'notstarted' && <span className="block text-xs text-slate-600">{r.detail}</span>}
                   </span>
                 </li>
               ))}
