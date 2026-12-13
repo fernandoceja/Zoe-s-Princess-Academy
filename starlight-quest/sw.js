@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v62-20261212';
+const CACHE_VERSION = 'v63-20261213';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -103,6 +103,26 @@ const PRECACHE_URLS = [
   '../assets/audio/EN/princess_belle_finale_01.mp3',
   '../assets/audio/EN/narrator_title_01.mp3',
   '../assets/audio/EN/narrator_pause_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_move_touch_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_talk_touch_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_answers_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_stars_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_pause_touch_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_move_keys_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_talk_keys_01.mp3',
+  '../assets/audio/EN/narrator_tutorial_pause_keys_01.mp3',
+  '../assets/audio/EN/narrator_welcome_touch_01.mp3',
+  '../assets/audio/EN/narrator_welcome_keys_01.mp3',
+  '../assets/audio/EN/narrator_welcome_gamepad_01.mp3',
+  '../assets/audio/ES/narrator_title_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_move_touch_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_talk_touch_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_answers_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_stars_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_move_keys_01.mp3',
+  '../assets/audio/ES/narrator_tutorial_talk_keys_01.mp3',
+  '../assets/audio/ES/narrator_welcome_touch_01.mp3',
+  '../assets/audio/ES/narrator_welcome_keys_01.mp3',
   '../assets/audio/ES/princess_belle_greeting_01.mp3',
   '../assets/audio/ES/princess_belle_praise_01.mp3',
   '../assets/audio/ES/princess_belle_encourage_01.mp3',

@@ -1,7 +1,6 @@
 /* Zoe's Starlight Quest — audio systems
  * SoundFX: gentle WebAudio oscillator chimes (never harsh, no buzzers).
- * Narrator: uses local voices for consistent dialogue, with existing clip backup and
- * speechSynthesis with per-princess pitch/rate when files are absent.
+ * Narrator: fixed recordings first, local speech for dynamic lines and fallback.
  * ES module, zero network requests on its own.
  */
 
@@ -277,7 +276,7 @@ function _speakTTS(text, params, onDone, waitForVoices = true) {
 }
 
 /**
- * Speak one princess line. Uses an existing matching clip if local voices are unavailable. On load
+ * Speak one princess line. Uses the matching clip first. On load
  * error (missing file, 404, decode failure) falls back to speechSynthesis
  * with that princess's pitch/rate. Cancels anything in flight first.
  */
@@ -301,11 +300,16 @@ function _speakPrincess(princessId, kind, text, onDone) {
   // NOTE: when deployed as starlight-quest/ inside Zoe's Princess Academy repo,
   // the voice MP3s live in the repo-root assets/audio/ folder (shared with the Academy).
   const url = '../assets/audio/' + LANG + '/princess_' + princessId + '_' + kind + '_01.mp3';
+  _playRecordedLine(url, textStr, _voiceParams(princessId), { done });
+}
+
+// Both casts share the same sequence guard. A missing or blocked recording
+// may fall back only while its line is still current.
+function _playRecordedLine(url, textStr, vp, { done, startNow = false }) {
   let mp3Ok = false;
 
   try {
     if (typeof Audio === 'undefined') {
-      const vp = _voiceParams(princessId);
       _speakTTS(textStr, vp, done);
       return;
     }
@@ -322,13 +326,26 @@ function _speakPrincess(princessId, kind, text, onDone) {
       fellBack = true;
       if (!live()) return;
       _stopMP3();
-      const vp = _voiceParams(princessId);
+      _speaking = false;
       _speakTTS(textStr, vp, done);
     };
 
     a.onerror = fallback;
-    a.onstalled = () => setTimeout(() => { if (!mp3Ok) fallback(); }, 2500);
-    a.onended = () => { if (!fellBack) { _speaking = false; _currentAudio = null; done(); } };
+    if (!startNow) a.onstalled = () => setTimeout(() => { if (!mp3Ok) fallback(); }, 2500);
+    a.onended = () => { if (live() && !fellBack) { _speaking = false; _currentAudio = null; done?.(); } };
+    if (startNow) {
+      // Listen must call play inside the tap on iOS. Waiting for canplaythrough
+      // loses that gesture, especially when a new clip is still loading.
+      a.src = url;
+      _speaking = true;
+      // The first world frame can delay delivery of playback events.
+      // Do not switch to speech if audio has already advanced.
+      const timer = setTimeout(() => {
+        if (live() && a.currentTime === 0) fallback();
+      }, 8000);
+      a.play().then(() => clearTimeout(timer), fallback);
+      return;
+    }
     a.oncanplaythrough = () => {
       if (!live()) { try { a.pause(); } catch (e) {} return; }
       mp3Ok = true;
@@ -341,15 +358,40 @@ function _speakPrincess(princessId, kind, text, onDone) {
     a.src = url;
     a.load();
   } catch (e) {
-    const vp = _voiceParams(princessId);
+    _stopMP3();
+    _speaking = false;
     _speakTTS(textStr, vp, done);
   }
 }
 
-// Exact fixed narrator lines -> recorded clip file (assets/audio/EN/).
+// Exact spoken strings after translation. Never guess a clip for a dynamic line.
 const NARRATOR_CLIPS = {
-  "Zoe's Starlight Quest. A gentle 3D learning adventure for Princess Zoe. No timers, no penalties, and always gentle hints. Have fun!": 'narrator_title_01.mp3',
-  'Adventure Paused. Take a break or explore your treasures!': 'narrator_pause_01.mp3',
+  EN: new Map([
+    ["Zoe's Starlight Quest. A gentle 3D learning adventure for Princess Zoe. No timers, no penalties, and always gentle hints. Have fun!", 'narrator_title_01.mp3'],
+    ["How to Move. Drag your finger anywhere on the ground to walk Princess Zoe. The round joystick works too!", 'narrator_tutorial_move_touch_01.mp3'],
+    ["Talk to Friends. Walk up to any princess and tap her to say hello and start her quest!", 'narrator_tutorial_talk_touch_01.mp3'],
+    ["Answer Questions. Pick an answer from the big cards. Wrong answers get gentle hints and second chances. No losing ever!", 'narrator_tutorial_answers_01.mp3'],
+    ["Collect Stars. Earn stars with every quest! Finishing all ten lands brings the golden Starlight Crown back to the castle.", 'narrator_tutorial_stars_01.mp3'],
+    ["Pause and Dress Up. Tap the pause button anytime to change your dress or check your stickers.", 'narrator_tutorial_pause_touch_01.mp3'],
+    ["How to Move. Use WASD, arrow keys, or drag with your mouse on the screen to walk Princess Zoe around the kingdom.", 'narrator_tutorial_move_keys_01.mp3'],
+    ["Talk to Friends. Walk up to any princess and press E, Space, or click her to say hello and start her quest!", 'narrator_tutorial_talk_keys_01.mp3'],
+    ["Pause and Dress Up. Press P or click the pause button anytime to change your dress or check your stickers.", 'narrator_tutorial_pause_keys_01.mp3'],
+    ["Welcome to Starlight Quest! Walk to a princess and tap her to say hello.", 'narrator_welcome_touch_01.mp3'],
+    ["Welcome to Starlight Quest! Walk to a princess and click her or press E to say hello.", 'narrator_welcome_keys_01.mp3'],
+    ["Welcome to Starlight Quest! Walk to a princess and press ✕ to say hello.", 'narrator_welcome_gamepad_01.mp3'],
+    ['Adventure Paused. Take a break or explore your treasures!', 'narrator_pause_01.mp3'],
+  ]),
+  ES: new Map([
+    ["La Aventura Estelar de Zoe. Una aventura tranquila en 3D para aprender con la Princesa Zoe. Sin relojes, sin castigos y siempre con pistas amables. ¡Diviértete!", 'narrator_title_01.mp3'],
+    ["Cómo caminar. Arrastra el dedo en el suelo para que camine la Princesa Zoe. ¡El control redondo también sirve!", 'narrator_tutorial_move_touch_01.mp3'],
+    ["Habla con tus amigas. ¡Camina hasta una princesa y tócala para saludarla y empezar su misión!", 'narrator_tutorial_talk_touch_01.mp3'],
+    ["Contesta preguntas. Elige una respuesta de las tarjetas grandes. Si te equivocas, recibes pistas amables y otra oportunidad. ¡Nunca pierdes!", 'narrator_tutorial_answers_01.mp3'],
+    ["Junta estrellas. ¡Gana estrellas en cada misión! Al terminar las diez tierras, la Corona de Estrellas dorada vuelve al castillo.", 'narrator_tutorial_stars_01.mp3'],
+    ["Cómo caminar. Usa WASD, las flechas o arrastra con el ratón para que la Princesa Zoe camine por el reino.", 'narrator_tutorial_move_keys_01.mp3'],
+    ["Habla con tus amigas. ¡Camina hasta una princesa y presiona E, Espacio o haz clic en ella para saludarla y empezar su misión!", 'narrator_tutorial_talk_keys_01.mp3'],
+    ["¡Bienvenida a la Aventura Estelar! Camina hasta una princesa y tócala para saludarla.", 'narrator_welcome_touch_01.mp3'],
+    ["¡Bienvenida a la Aventura Estelar! Camina hasta una princesa y haz clic en ella o presiona E para saludarla.", 'narrator_welcome_keys_01.mp3'],
+  ]),
 };
 
 export const Narrator = {
@@ -452,17 +494,14 @@ export const Narrator = {
 
   /** Speak a non-princess line with explicit voice shaping. */
   speakText(text, { pitch = 1.1, rate = 0.95 } = {}) {
-    // Fixed narrator lines have recorded clips (Dec 12, 2026 voice pass).
-    const fixed = LANG === 'EN' && NARRATOR_CLIPS[String(text || '').trim()];
-    if (fixed) { this.playClip('../assets/audio/EN/' + fixed); return; }
-    _stopTTS();
-    _stopMP3();
-    _speaking = false;
-    _seq++;
+    this.stop();
+    if (_muted) return;
+    const fixed = NARRATOR_CLIPS[LANG]?.get(String(text || '').trim());
     const v = _voiceParams('narrator');
     v.pitch += (pitch - 1.15) * 0.4;
     v.rate += (rate - 0.95) * 0.5;
-    _speakTTS(text, v);
+    if (fixed) _playRecordedLine('../assets/audio/' + LANG + '/' + fixed, text, v, { startNow: true });
+    else _speakTTS(text, v);
   }
 };
 

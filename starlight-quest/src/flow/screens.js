@@ -22,7 +22,7 @@ export const TITLE = {
   listen: '🔊 Listen',
   footer: 'No timers, no penalties, and always gentle hints. Have fun! 💖',
 };
-export const titleSay = () => spoken(TITLE.heading + '.', TITLE.sub, TITLE.footer);
+export const titleSay = () => spoken(TITLE.heading + '.', TITLE.sub + '.', TITLE.footer);
 
 export const PAUSE = {
   heading: 'Adventure Paused',

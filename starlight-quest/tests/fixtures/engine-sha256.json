@@ -1,6 +1,6 @@
 {
   "files": {
-    "js/audio.js": "e5795149b593398f479bc15efbfb806053139272f8c8d699692b6c922211c31c",
+    "js/audio.js": "01b6ccb8a02d58fbf5a9d7fddbd15055d661649ec6720222a029ffe45c7c0d77",
     "js/bayou.js": "ec3e9447a6a21d55ba85be246b7f9f187e5b3f72e658acd7ffa21d7559cc3f8f",
     "js/chart120.js": "05aa2e9659f4fe76dbcf3adb34a146150f6067ab4f279d92c6149353633a555f",
     "js/colorbynum.js": "5549e94a9d94e80cec7d82ec47754449de642b877180f99a532c6c7cdf596ec7",
@@ -52,6 +52,7 @@
     "tests/guide_check.mjs": "0f70b25aa21584f8e979c3c0a74e1bf480936c092d640e70c4894bc6ed4af3bd",
     "tests/harbor_check.mjs": "2007cea8698ea570d5cc0d4995ef2509529736fa959c841769d392feec2d6bfb",
     "tests/i18n_check.mjs": "5207099e14a23e251e4bd6d4c30db518948699cbee2c4d93a3289fde67369de7",
+    "tests/intro_check.mjs": "3f6896c3579ad0a0b5440c9dc761494d272d03d931b0151bfbfc5ce080af0f0d",
     "tests/isle_check.mjs": "d0755b7a6f828b736f9bec133170b86c646cde619b264a8640b078e74215db52",
     "tests/jasmine_check.mjs": "72c1710f7232f66983d1d88d512c1411890ae8e6ff01c1ffd81699f754c2e192",
     "tests/kingdommap_check.mjs": "1b979bf89e10591e63ec203956ee0409f11c1898d8f8f37d397c20dbc683788b",
