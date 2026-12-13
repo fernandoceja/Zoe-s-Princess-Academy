@@ -17,6 +17,7 @@ export const TreasureBookModal: React.FC<TreasureBookModalProps> = ({
   treasuresTotal,
   onBack,
 }) => {
+  const [hint, setHint] = React.useState({ text: '', count: 0 });
   const say = (text: string) => Narrator.speakText(text, { pitch: 1.15, rate: 0.95 });
   useEffect(() => {
     say(treasureSay(treasuresToday, treasuresTotal));
@@ -56,6 +57,9 @@ export const TreasureBookModal: React.FC<TreasureBookModalProps> = ({
           </span>
         </div>
 
+        <div role="status" className="min-h-7 text-center font-bold text-purple-900">
+          <p key={hint.count} className="shake-card">{hint.text}</p>
+        </div>
         {/* Sticker Album Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[50vh] overflow-y-auto p-1">
           {ALL_SECRETS.map((sec: any) => {
@@ -64,7 +68,11 @@ export const TreasureBookModal: React.FC<TreasureBookModalProps> = ({
             return (
               <button
                 key={sec.id}
-                onClick={() => say(isFound ? stickerSay(sec.label, p?.name) : TREASURE.secretSay)}
+                onClick={() => {
+                  const clue = p ? `Explore ${p.landName}!` : TREASURE.secretSay;
+                  setHint(last => ({ text: isFound ? '' : clue, count: last.count + 1 }));
+                  say(isFound ? stickerSay(sec.label, p?.name) : clue);
+                }}
                 className={`p-3 rounded-2xl border-2 flex flex-col items-center text-center shadow-xs transition-all ${
                   isFound
                     ? 'bg-white border-amber-300'

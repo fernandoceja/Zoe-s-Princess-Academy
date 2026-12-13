@@ -4,15 +4,15 @@ import { Input } from '../engine-dom.js';
 export const VirtualJoystick: React.FC = () => {
   const baseRef = useRef<HTMLDivElement>(null);
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 });
-  const touchIdRef = useRef<number | null>(null);
+  const pointerId = useRef<number | null>(null);
 
   const radius = 48; // Max radius in px
 
   // If the stick unmounts mid-touch (pause, a dialogue), stop Zoe instead of leaving her walking.
   useEffect(() => {
     const release = () => {
-      if (touchIdRef.current === null) return;
-      touchIdRef.current = null;
+      if (pointerId.current === null) return;
+      pointerId.current = null;
       setKnobPos({ x: 0, y: 0 });
       Input.setJoystick(0, 0);
     };
@@ -25,33 +25,18 @@ export const VirtualJoystick: React.FC = () => {
     };
   }, []);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (touchIdRef.current !== null) return;
-    const touch = e.changedTouches[0];
-    touchIdRef.current = touch.identifier;
-    updateKnob(touch.clientX, touch.clientY);
+  const begin = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (pointerId.current !== null || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointerId.current = e.pointerId;
+    updateKnob(e.clientX, e.clientY);
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchIdRef.current === null) return;
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === touchIdRef.current) {
-        updateKnob(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
-        break;
-      }
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchIdRef.current === null) return;
-    for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === touchIdRef.current) {
-        touchIdRef.current = null;
-        setKnobPos({ x: 0, y: 0 });
-        Input.setJoystick(0, 0);
-        break;
-      }
-    }
+  const releasePointer = (e: React.PointerEvent) => {
+    if (pointerId.current !== e.pointerId) return;
+    pointerId.current = null;
+    setKnobPos({ x: 0, y: 0 });
+    Input.setJoystick(0, 0);
   };
 
   const updateKnob = (clientX: number, clientY: number) => {
@@ -83,10 +68,11 @@ export const VirtualJoystick: React.FC = () => {
     <div className="fixed bottom-6 left-6 z-20 pointer-events-auto touch-none select-none sm:block">
       <div
         ref={baseRef}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        onPointerDown={begin}
+        onPointerMove={e => { if (pointerId.current === e.pointerId) updateKnob(e.clientX, e.clientY); }}
+        onPointerUp={releasePointer}
+        onPointerCancel={releasePointer}
+        onLostPointerCapture={releasePointer}
         className="w-28 h-28 rounded-full bg-white/70 backdrop-blur-md border-4 border-[#ebd373] shadow-lg flex items-center justify-center relative active:scale-95 transition-transform"
       >
         {/* Joystick Center Indicator */}

@@ -93,8 +93,8 @@ export function afterQuestCard(saveData, npcId) {
   return {
     kind: 'milestone',
     npcId,
-    say: `You earned ${stars} stars! ${sub}`,
-    title: `You earned ${stars} stars!`,
+    say: `You reached ${stars} stars! ${sub}`,
+    title: `You reached ${stars} stars!`,
     sub,
     emoji: fresh.map((m) => m.emoji).join(' '),
   };

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { OUTFIT, MILESTONES } from '../engine-core.js';
+import { OUTFIT } from '../engine-core.js';
 import { SoundFX, Narrator } from '../engine-dom.js';
 import { WARDROBE, WARDROBE_CATS, wardrobeStatus, wardrobeSay, wardrobeCatSay, spoken } from '../flow/screens.js';
 
@@ -27,12 +27,23 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   const cat = (id: string) => WARDROBE_CATS.find((c: any) => c.id === id)!;
   const say = (text: string) => Narrator.speakText(text, { pitch: 1.15, rate: 0.95 });
 
+  const [hint, setHint] = React.useState({ text: '', count: 0 });
+  const explain = (id: string) => {
+    const item = cat(id);
+    if (has(item.milestone)) { say(wardrobeCatSay(item, true)); return; }
+    const left = item.stars - stars;
+    const text = left <= 0 ? 'Finish the quest to unlock!' : left === 1 ? 'Earn 1 more star!' : `Earn ${left} more stars!`;
+    setHint(last => ({ text, count: last.count + 1 }));
+    say(text);
+  };
+
   useEffect(() => {
     say(wardrobeSay(stars));
     return () => { Narrator.stop(); };
   }, []);
 
   const handleChoose = (category: string, value: any) => {
+    setHint(last => ({ ...last, text: '' }));
     SoundFX.pop();
     const picked = typeof value === 'string'
       ? (OUTFIT as any)[category]?.choices?.find((c: any) => c.id === value)?.label
@@ -67,40 +78,41 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           </button>
         </div>
 
+        <div role="status" className="min-h-7 text-center font-bold text-purple-900">
+          <p key={hint.count} className="shake-card">{hint.text}</p>
+        </div>
         {/* Categories */}
         <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-1">
           {/* Sparkle Trail (10 Stars) */}
           <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-200 shadow-xs">
-            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => say(wardrobeCatSay(cat('trail'), has('trail-10')))}>
+            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => explain('trail')}>
               <span className="font-black text-sm text-purple-900">{cat('trail').emoji} {cat('trail').title}</span>
               <span className="text-xs font-bold text-amber-700">
-                {wardrobeStatus(cat('trail'), has('trail-10'))}
+                {has('trail-10') ? wardrobeStatus(cat('trail'), true) : 'More colors at 10 ⭐'}
               </span>
             </button>
-            {has('trail-10') ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {OUTFIT.trail.choices.map((c: any) => (
-                  <button
-                    key={c.id}
-                    onClick={() => handleChoose('trail', c.id)}
-                    className={`min-h-[60px] p-2 rounded-xl border-2 text-sm font-bold transition-all ${
-                      (currentOutfit.trail || 'pinkgold') === c.id
-                        ? 'border-purple-600 bg-purple-50 font-black text-purple-900 shadow-sm'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400 italic">{cat('trail').locked}</p>
-            )}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {OUTFIT.trail.choices.filter(c => has('trail-10') || c.id === 'pinkgold' || c.id === 'lilac').map((c: any) => (
+                <button
+                  key={c.id}
+                  onClick={() => handleChoose('trail', c.id)}
+                  className={`min-h-[60px] p-2 rounded-xl border-2 text-sm font-bold transition-all ${
+                    (currentOutfit.trail || 'pinkgold') === c.id
+                      ? 'border-purple-600 bg-purple-50 font-black text-purple-900 shadow-sm'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
+                  }`}
+                >
+                  <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
+                    style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
+                  {c.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Tiara Gem Color (25 Stars) */}
           <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-200 shadow-xs">
-            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => say(wardrobeCatSay(cat('gem'), has('tiara-25')))}>
+            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => explain('gem')}>
               <span className="font-black text-sm text-purple-900">{cat('gem').emoji} {cat('gem').title}</span>
               <span className="text-xs font-bold text-amber-700">
                 {wardrobeStatus(cat('gem'), has('tiara-25'))}
@@ -118,18 +130,20 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
+                    <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
+                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
                     {c.label}
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">{cat('gem').locked}</p>
+              <button className="w-full min-h-[60px] text-sm text-slate-600" onClick={() => explain('gem')}>{cat('gem').locked}</button>
             )}
           </div>
 
           {/* Skirt Color (50 Stars) */}
           <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-200 shadow-xs">
-            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => say(wardrobeCatSay(cat('skirt'), has('skirt-50')))}>
+            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => explain('skirt')}>
               <span className="font-black text-sm text-purple-900">{cat('skirt').emoji} {cat('skirt').title}</span>
               <span className="text-xs font-bold text-amber-700">
                 {wardrobeStatus(cat('skirt'), has('skirt-50'))}
@@ -147,18 +161,20 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                         : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300'
                     }`}
                   >
+                    <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
+                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
                     {c.label}
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">{cat('skirt').locked}</p>
+              <button className="w-full min-h-[60px] text-sm text-slate-600" onClick={() => explain('skirt')}>{cat('skirt').locked}</button>
             )}
           </div>
 
           {/* Butterfly Companion (100 Stars) */}
           <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-200 shadow-xs">
-            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => say(wardrobeCatSay(cat('buddy'), has('butterfly-100')))}>
+            <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => explain('buddy')}>
               <span className="font-black text-sm text-purple-900">{cat('buddy').emoji} {cat('buddy').title}</span>
               <span className="text-xs font-bold text-amber-700">
                 {wardrobeStatus(cat('buddy'), has('butterfly-100'))}
@@ -176,7 +192,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                 {currentOutfit.buddy ? '✨ Fluttering with Zoe (Active)' : 'Fly with Butterfly Friend'}
               </button>
             ) : (
-              <p className="text-xs text-slate-400 italic">{cat('buddy').locked}</p>
+              <button className="w-full min-h-[60px] text-sm text-slate-600" onClick={() => explain('buddy')}>{cat('buddy').locked}</button>
             )}
           </div>
         </div>

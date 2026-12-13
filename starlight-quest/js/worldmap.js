@@ -238,6 +238,30 @@ export function kingdomLands(search) {
 
 // --- geometry helpers ---
 const _d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// The inner disc reaches all four original lands. Outside it, slide along the
+// nearest path's broad verge, including a full playable disc at each endpoint.
+export function boundWalk(p, paths) {
+  const radius = Math.hypot(p.x, p.z);
+  const inner = LAND_DIST + LAND_DISC_R + 1;
+  if (radius <= inner) return;
+  let limit = inner, distance = radius, x = 0, z = 0;
+  const verge = LAND_DISC_R + 1;
+  for (const path of paths) {
+    if (path.kind !== 'branch') continue;
+    const near = closestOnSegment(p, path.from, path.to);
+    const d = _d(p, near);
+    if (d <= verge) return;
+    if (d - verge < distance - limit) {
+      limit = verge;
+      distance = d;
+      x = near.x;
+      z = near.z;
+    }
+  }
+  p.x = x + (p.x - x) * limit / distance;
+  p.z = z + (p.z - z) * limit / distance;
+}
+
 function closestOnSegment(p, a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
   const t = len2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2)) : 0;

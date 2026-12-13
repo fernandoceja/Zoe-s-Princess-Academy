@@ -169,6 +169,13 @@ export const HUD: React.FC<HUDProps> = ({
         </div>
       )}
 
+      {showNext && nextPrincess && (
+        <div id="zsq-bearing" className="fixed right-3 bottom-3 z-20 pointer-events-none rounded-2xl bg-cream border-2 border-gold shadow-md px-3 py-1 text-center font-black text-night" hidden>
+          <span className="block text-3xl leading-none" aria-hidden="true">↑</span>
+          <span className="block text-sm">{nextPrincess.name}</span>
+        </div>
+      )}
+
       {/* Proximity Interaction Banner (Bottom Center) */}
       {interactPrompt && (
         <div className="fixed bottom-20 sm:bottom-12 left-1/2 transform -translate-x-1/2 z-20 pointer-events-auto animate-bounce">

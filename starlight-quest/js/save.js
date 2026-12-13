@@ -63,7 +63,8 @@ export function sanitizeOutfit(raw, unlocked) {
   for (const slot of Object.keys(OUTFIT)) {
     const def = OUTFIT[slot];
     const v = raw[slot];
-    if (typeof v !== 'string' || !has(def.need)) continue;
+    const starter = slot === 'trail' && v === 'lilac';
+    if (typeof v !== 'string' || (!starter && !has(def.need))) continue;
     const i = def.choices.findIndex((c) => c.id === v);
     if (i > 0) out[slot] = v;
   }

@@ -326,21 +326,28 @@ export const App: React.FC = () => {
     setDialogue({ ...d, id, onDone: () => { setDialogue(null); done(); }, onSecondary: second ? () => { setDialogue(null); second(); } : undefined });
   };
 
-  // Soft stop after one quest: rest, or one more right away (main.js showRest).
-  const showRest = (npcId: PrincessId) => {
+  // Follow the same daily objective as the HUD. A deliberate return visit can still replay a land.
+  const showRest = (npcId: PrincessId, revisit = false) => {
+    const next = todayStarTarget(Save.data, today()) as PrincessId | null;
+    const label = next && !revisit ? `Next: ${PRINCESSES[next].name}` : 'Play again';
     const r = restCard(npcId);
     setPhase('dialogue');
     setInteractPrompt(null);
     setCard({
       kind: 'rest',
-      title: r.title,
-      sub: r.sub,
-      say: r.speak,
+      title: next && !revisit ? 'Ready for another adventure?' : r.title,
+      sub: next && !revisit ? PRINCESSES[next].landName : r.sub,
+      say: next && !revisit ? label : r.speak,
       voice: npcId,
-      actionLabel: 'Rest 💤',
+      actionLabel: 'Back to world',
       onContinue: () => { setCard(null); endToRoam(); },
-      secondaryLabel: 'One more? ✨',
-      onSecondary: () => { setCard(null); startQuest(npcId, { again: true }); },
+      secondaryLabel: label,
+      onSecondary: () => {
+        setCard(null);
+        if (!next || revisit) { startQuest(npcId, { again: true }); return; }
+        endToRoam();
+        pickKingdom(next, 'fly', () => startQuest(next));
+      },
     });
   };
 
@@ -355,7 +362,7 @@ export const App: React.FC = () => {
     setMapOpen(false);
     worldRef.current?.setInputEnabled(true);
   };
-  const pickKingdom = (npcId: string, mode: 'fly' | 'walk' = 'walk') => {
+  const pickKingdom = (npcId: string, mode: 'fly' | 'walk' = 'walk', onArrival?: () => void) => {
     closeMap();
     if (!PRINCESSES[npcId]) return;
     const landName = PRINCESSES[npcId].landName;
@@ -366,6 +373,7 @@ export const App: React.FC = () => {
       const flying = navApi.flyTo(npcId, () => {
         if (phaseRef.current === 'roam' && !pausedRef.current) worldRef.current?.setInputEnabled(true);
         SoundFX.chime();
+        if (onArrival) { onArrival(); return; }
         showToast(flewLine(landName), 3000, flewSay(landName));
       });
       if (flying) { SoundFX.sparkle(); return; }
@@ -376,6 +384,23 @@ export const App: React.FC = () => {
     const name = PRINCESSES[npcId].landName;
     if (lit) { navApi.setFirefliesActive(true); showToast(followLine(name), 3500, followSay(name)); }
     else showToast(`${name} is right here!`, 3000, spoken(`${name} is right here!`));
+  };
+
+  // The world only announces a change of neighbour. Refresh on exit too,
+  // so Zoe can speak again without walking away and back.
+  const updateProximity = (npcId: string | null) => {
+    nearNPCRef.current = npcId && PRINCESSES[npcId] ? (npcId as PrincessId) : null;
+    if (phaseRef.current !== 'roam' || pausedRef.current || !npcId || !PRINCESSES[npcId]) {
+      setInteractPrompt(null);
+      return;
+    }
+    const c = Input.describeControls();
+    const name = PRINCESSES[npcId].name;
+    setInteractPrompt(c.gamepad
+      ? `💬 Press ✕ to talk to ${name} ✨`
+      : c.touch
+        ? `💬 Tap ${name} to talk ✨`
+        : `💬 Click ${name} (or press E) ✨`);
   };
 
   // Talk to a princess: the same guard as js/main.js onInteractRequest. Used by E, tapping her and the HUD button.
@@ -455,7 +480,7 @@ export const App: React.FC = () => {
     setInteractPrompt(null);
     if (d.kind === 'rest') {
       // The Thursday test is for grown-ups to start (Parent Corner), so Belle no longer offers it here (play-test fix 5).
-      showRest(npcId);
+      showRest(npcId, true);
       return;
     }
     qb.current = createQuestbook(npcId, roundsFor(Save.data, npcId));
@@ -634,7 +659,6 @@ export const App: React.FC = () => {
     if (!q) return;
     const npcId = q.npcId as PrincessId;
     const out = questComplete(Save.data, npcId, q.results, today());
-    Save.save();
     setStars(Save.data.stars);
     setDoneLands([...Save.data.done]);
     setLadderState({ ...Save.data.ladder });
@@ -645,66 +669,57 @@ export const App: React.FC = () => {
       navApi.setToday(out.todayStar || null);
     }
 
-    if (out.kind === 'practice') {
-      // Practice replay: no new shard, straight to the soft stop.
+    const practice = out.kind === 'practice';
+    const m = afterQuestCard(Save.data, npcId);
+    if (m) setUnlockedMilestones([...Save.data.milestones]);
+    const k = kingdomsToAnnounce(Save.data);
+    const news = k && kingdomCard(k.first, k.names);
+    Save.save();
+    if (practice && !m && !news) {
       SoundFX.chime();
-      afterQuest(npcId, () => afterQuestNext(npcId, true));
+      showRest(npcId);
       return;
     }
 
     setPhase('celebrate');
-    worldRef.current?.setNPCState(npcId, 'done');
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      worldRef.current?.celebrate(NPC_TO_LAND[npcId]);
     const P = PRINCESSES[npcId];
-    setTimeout(() => setCard({
-      kind: 'celebrate',
-      title: `${P.name}'s land is glowing!`,
-      sub: `You earned the ${P.landName} star shard! ⭐ +3 stars`,
-      onContinue: () => {
-        setCard(null);
-        openDialogue({
-          npcId,
-          kind: 'praise',
-          lines: QUESTS[npcId].complete,
-          onDone: () => afterQuest(npcId, () => afterQuestNext(npcId, false)),
-        });
-      },
-    }), CELEBRATE_VIEW_MS);
-  };
-
-  // Milestone card after a quest, saved before it shows (main.js afterQuest).
-  const afterQuest = (npcId: PrincessId, next: () => void) => {
-    const m = afterQuestCard(Save.data, npcId);
-    if (!m) { next(); return; }
-    Save.save();
-    setUnlockedMilestones([...Save.data.milestones]);
-    setPhase('dialogue');
-    setCard({
-      kind: 'milestone',
-      title: m.title,
-      sub: m.sub,
-      emoji: m.emoji,
-      say: m.say,
-      voice: npcId,
-      onContinue: () => { setCard(null); next(); },
-    });
-  };
-
-  // After the quest's own end: the finale when every kingdom is restored, else the rest card.
-  const afterQuestNext = (npcId: PrincessId, practice: boolean) => {
-    const nx = nextAfterQuest(Save.data, npcId, { practice, npcIds: NPC_IDS, builtCount: builtSlotIds().length });
-    if (nx.kind === 'finale') runFinale();
-    else if (!showKingdomCard(() => showRest(npcId))) showRest(npcId);
+    if (!practice) {
+      worldRef.current?.setNPCState(npcId, 'done');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        worldRef.current?.celebrate(NPC_TO_LAND[npcId]);
+    }
+    // One reward summary, then one choice (or the crown). Never reopen a card after leaving.
+    const summary = [
+      !practice && `You earned the ${P.landName} star shard! ⭐ +3 stars`,
+      m && m.title, m && m.sub, news && news.title, news && news.sub,
+    ].filter(Boolean).join(' ');
+    setTimeout(() => {
+      if (qb.current !== q) return;
+      setCard({
+        kind: practice ? 'milestone' : 'celebrate',
+        title: `${P.name}'s land is glowing!`,
+        sub: summary,
+        voice: npcId,
+        say: practice ? summary : QUESTS[npcId].complete.join(' '),
+        onContinue: () => {
+          setCard(null);
+          if (news) { markKingdomsSeen(Save.data); Save.save(); }
+          const nx = nextAfterQuest(Save.data, npcId, { practice, npcIds: NPC_IDS, builtCount: builtSlotIds().length });
+          if (nx.kind === 'finale') runFinale();
+          else showRest(npcId);
+        },
+      });
+    }, CELEBRATE_VIEW_MS);
   };
 
   // Grand finale (main.js runFinale).
   const runFinale = () => {
+    const q = qb.current;
     setPhase('finale');
     worldRef.current?.setCastleCrown(true);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      NPC_IDS.forEach((id, i) => setTimeout(() => worldRef.current?.celebrate(NPC_TO_LAND[id]), i * 120));
-    setTimeout(() => setCard({
+      NPC_IDS.forEach((id, i) => setTimeout(() => qb.current === q && worldRef.current?.celebrate(NPC_TO_LAND[id]), i * 120));
+    setTimeout(() => qb.current === q && setCard({
       kind: 'finale',
       title: 'The Starlight Crown is Restored! 👑',
       sub: 'All ten lands are glowing together across the kingdom! You did it, Princess Zoe!',
@@ -720,9 +735,28 @@ export const App: React.FC = () => {
     setFeedback(null);
     setDialogue(null);
     setPhase('roam');
+    updateProximity(nearNPCRef.current);
     if (worldRef.current) {
       worldRef.current.setInputEnabled(true);
       worldRef.current.unfocus();
+    }
+  };
+
+  const leaveAdventure = (title: boolean) => {
+    Narrator.stop();
+    pausedRef.current = false;
+    setPaused(false);
+    setCard(null);
+    setToastMsg(null);
+    setInteractPrompt(null);
+    setMapOpen(false);
+    navApi.cancelFlight();
+    endScoot();
+    endToRoam();
+    if (title) {
+      hushMusic();
+      worldRef.current?.setInputEnabled(false);
+      setPhase('title');
     }
   };
 
@@ -750,6 +784,7 @@ export const App: React.FC = () => {
   const enterWorld = () => {
     startAmbience();   // also after How to Play (the tutorial's last tap is a gesture too); safe to call again
     setPhase('roam');
+    updateProximity(nearNPCRef.current);
     if (worldRef.current) worldRef.current.setInputEnabled(true);
     showToast('Walk to a princess and say hello! 👑', 3000, false);   // the welcome line below says it
     // New kingdoms: the big card the first time (only once she has finished a quest, Q6), a short card when a kingdom opens later.
@@ -860,20 +895,7 @@ export const App: React.FC = () => {
           const nm = PRINCESSES[npcId].landName;
           showToast(arrivedLine(nm), 3000, spoken(arrivedLine(nm)));
         },
-        onNearNPC(npcId: string) {
-          nearNPCRef.current = npcId && PRINCESSES[npcId] ? (npcId as PrincessId) : null;
-          if (phaseRef.current !== 'roam' || pausedRef.current || !npcId || !PRINCESSES[npcId]) {
-            setInteractPrompt(null);
-            return;
-          }
-          const c = Input.describeControls();
-          const name = PRINCESSES[npcId].name;
-          setInteractPrompt(c.gamepad
-            ? `💬 Press ✕ to talk to ${name} ✨`
-            : c.touch
-              ? `💬 Tap ${name} to talk ✨`
-              : `💬 Click ${name} (or press E) ✨`);
-        },
+        onNearNPC: updateProximity,
         onInteractRequest(npcId: string) {
           requestInteract(npcId);
         },
@@ -1098,6 +1120,7 @@ export const App: React.FC = () => {
       {/* Cards: land glowing, milestone, new kingdom, rest, finale */}
       {card && (
         <CelebrationModal
+          paused={paused}
           kind={card.kind}
           title={card.title}
           sub={card.sub}
@@ -1118,6 +1141,8 @@ export const App: React.FC = () => {
           {pauseTab === 'menu' && (
             <PauseMenu
               onResume={handleResume}
+              onWorld={gameState !== 'roam' || card ? () => leaveAdventure(false) : undefined}
+              onTitle={() => leaveAdventure(true)}
               onOpenWardrobe={() => setPauseTab('wardrobe')}
               onOpenTreasureBook={() => setPauseTab('treasurebook')}
               onOpenTutorial={() => setPauseTab('tutorial')}

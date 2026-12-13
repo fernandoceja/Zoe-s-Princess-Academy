@@ -19,7 +19,7 @@ import { makeMerger } from './cove.js?v=20261028r3';
 import { buildBayou } from './bayou.js?v=20261028r3';
 import {
   INNER_LAND_ANGLES, LAND_DIST as LAND_DIST_M, WORLD_RADIUS as WORLD_RADIUS_M, OUTER_DIST, PATH_WIDTH,
-  closedSlots, slotPos, pathSegments, distToSegment, isCoveOpen, coveGeometry, COVE, isIsleOpen, isleGeometry, ISLE, openLandIds, isGardenOpen, gardenGeometry, GARDEN, isHarborOpen, harborGeometry, HARBOR, isBayouOpen, bayouGeometry, BAYOU, isGlenOpen, glenGeometry, GLEN,
+  closedSlots, slotPos, boundWalk, pathSegments, distToSegment, isCoveOpen, coveGeometry, COVE, isIsleOpen, isleGeometry, ISLE, openLandIds, isGardenOpen, gardenGeometry, GARDEN, isHarborOpen, harborGeometry, HARBOR, isBayouOpen, bayouGeometry, BAYOU, isGlenOpen, glenGeometry, GLEN,
   INNER_PAD_DIST, CASTLE_POS, CASTLE_R, trailRoute, avoidColliders, sampleTrail, progressAlong, trailArrived,
 } from './worldmap.js?v=20261028r3';
 
@@ -2210,6 +2210,7 @@ export function createWorld(container, hooks) {
         playerPos.z = col.z + (dz / d) * minD;
       }
     }
+    boundWalk(playerPos, NEW_PATHS);
     // Invisible world wall: slide along the boundary
     const r = Math.hypot(playerPos.x, playerPos.z);
     if (r > WORLD_RADIUS) {

@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { say as herSay } from '../flow/say.js';
 import confetti from 'canvas-confetti';
 import { FINALE_LINES } from '../engine-core.js';
 import { spoken } from '../flow/screens.js';
@@ -8,6 +9,7 @@ import { Narrator, SoundFX } from '../engine-dom.js';
 // celebrate: land glowing (confetti + fanfare). finale: the Starlight Crown (confetti + fanfare).
 // milestone: star or kingdom news (fanfare, no confetti). rest: the soft stop (no sound, optional second button).
 interface CelebrationModalProps {
+  paused?: boolean;
   title: string;
   sub: string;
   kind?: 'celebrate' | 'finale' | 'milestone' | 'rest';
@@ -22,6 +24,7 @@ interface CelebrationModalProps {
 }
 
 export const CelebrationModal: React.FC<CelebrationModalProps> = ({
+  paused = false,
   title,
   sub,
   kind = 'celebrate',
@@ -36,12 +39,16 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
   const isFinale = kind === 'finale';
   const confettiOn = kind === 'celebrate' || kind === 'finale';
 
+  const sounded = React.useRef('');
   useEffect(() => {
-    if (kind === 'celebrate' || kind === 'finale' || kind === 'milestone') SoundFX.fanfare();
+    if (paused) return;
+    const first = sounded.current !== title;
+    sounded.current = title;
+    if (first && (kind === 'celebrate' || kind === 'finale' || kind === 'milestone')) SoundFX.fanfare();
 
     // Burst confetti
     let interval: any = null;
-    if (confettiOn) {
+    if (first && confettiOn) {
       const end = Date.now() + (isFinale ? 3000 : 1800);
       interval = setInterval(() => {
         if (Date.now() > end) {
@@ -61,7 +68,9 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
       }, 250);
     }
 
-    if (say) {
+    if (kind === 'celebrate' && voice && say) {
+      herSay(voice, say);
+    } else if (say) {
       Narrator.speakExact(voice || 'zoe', say);
     } else if (isFinale) {
       Narrator.speakExact('belle', FINALE_LINES.join(' '));
@@ -74,14 +83,14 @@ export const CelebrationModal: React.FC<CelebrationModalProps> = ({
       if (interval) clearInterval(interval);
       Narrator.stop();
     };
-  }, [title, sub, kind, say]);
+  }, [title, sub, kind, say, voice, paused]);
 
   const header = emoji || (isFinale ? '👑✨🌟' : kind === 'rest' ? '🌙✨' : '🌟💖✨');
   const primary = actionLabel || (isFinale ? 'Hooray! Long live Princess Zoe! 👑' : kind === 'milestone' ? 'Yay! ➜' : 'Continue Adventure ➡️');
 
   return (
     <div className={`zsq-celebrate${isFinale ? ' zsq-finale' : ''} fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 backdrop-blur-sm animate-fade-in pointer-events-auto`}>
-      <div className="w-full max-w-lg bg-gradient-to-b from-[#fdfcfe] via-[#fdf7ea] to-[#eff6ff] rounded-[32px] border-4 border-[#ebd373] p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+      <div className="w-full max-w-lg bg-gradient-to-b from-[#fdfcfe] via-[#fdf7ea] to-[#eff6ff] rounded-[32px] border-4 border-[#ebd373] p-6 sm:p-8 text-center shadow-2xl relative max-h-[90dvh] overflow-y-auto">
         {/* Shimmering stars background */}
         <div className="text-6xl mb-3 animate-bounce">
           {header}
