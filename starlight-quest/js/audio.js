@@ -291,7 +291,9 @@ function _speakPrincess(princessId, kind, text, onDone) {
   const textStr = String(text || '');
 
   // Princesses without recorded clips: no MP3 lookup, speak right away.
-  if (NO_CLIP_IDS.includes(princessId) || (textStr && _pickVoice(_voiceParams(princessId).slot))) {
+  // Everyone else hears her recorded clip first (Dec 12, 2026 voice pass);
+  // the speech voice is only the fallback if the clip cannot load.
+  if (NO_CLIP_IDS.includes(princessId)) {
     _speakTTS(textStr, _voiceParams(princessId), done);
     return;
   }
@@ -343,6 +345,12 @@ function _speakPrincess(princessId, kind, text, onDone) {
     _speakTTS(textStr, vp, done);
   }
 }
+
+// Exact fixed narrator lines -> recorded clip file (assets/audio/EN/).
+const NARRATOR_CLIPS = {
+  "Zoe's Starlight Quest. A gentle 3D learning adventure for Princess Zoe. No timers, no penalties, and always gentle hints. Have fun!": 'narrator_title_01.mp3',
+  'Adventure Paused. Take a break or explore your treasures!': 'narrator_pause_01.mp3',
+};
 
 export const Narrator = {
   get muted() { return _muted; },
@@ -444,6 +452,9 @@ export const Narrator = {
 
   /** Speak a non-princess line with explicit voice shaping. */
   speakText(text, { pitch = 1.1, rate = 0.95 } = {}) {
+    // Fixed narrator lines have recorded clips (Dec 12, 2026 voice pass).
+    const fixed = LANG === 'EN' && NARRATOR_CLIPS[String(text || '').trim()];
+    if (fixed) { this.playClip('../assets/audio/EN/' + fixed); return; }
     _stopTTS();
     _stopMP3();
     _speaking = false;

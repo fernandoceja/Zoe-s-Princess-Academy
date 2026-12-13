@@ -182,7 +182,7 @@ ok(QUESTS.jasmine.rounds.length === 5, 'five fallback rounds');
 
 // Wiring and story lines
 ok(NPC_ORDER.includes('jasmine') && NPC_ORDER.indexOf('jasmine') === NPC_ORDER.indexOf('moana') + 1, 'jasmine follows moana in NPC_ORDER (Anna comes after her since K11)');
-ok(NO_CLIP_IDS.includes('jasmine'), 'jasmine uses the speech voice (no clips)');
+ok(!NO_CLIP_IDS.includes('jasmine'), 'jasmine has recorded clips (Dec 12, 2026)');
 ok(PRINCESSES.jasmine.landName === 'Moonlit Palace Garden' && QUESTS.jasmine.title === 'The Story Lanterns', 'land name and title');
 ok(/Jasmine/.test(PARENT_CORNER_HTML) && /RL\.1\.2/.test(PARENT_CORNER_HTML), 'Parent Corner row with the standard');
 ok(BUILT_SLOTS.nne === 'jasmine' && builtSlotIds().includes('nne'), 'nne is built for Jasmine');
