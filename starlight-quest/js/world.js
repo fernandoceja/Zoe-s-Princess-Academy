@@ -2128,6 +2128,8 @@ export function createWorld(container, hooks) {
 
   // --- Proximity tracking ------------------------------------------------------
   let nearNPC = null;
+  const edgeDirection = new THREE.Vector3();
+  let turnBack = 0;
 
   // --- Resize ------------------------------------------------------------------
   const onResize = () => {
@@ -2195,6 +2197,15 @@ export function createWorld(container, hooks) {
     const targetVel = moving
       ? new THREE.Vector3(tmpMove.x, 0, tmpMove.y).multiplyScalar(PLAYER_SPEED)
       : new THREE.Vector3();
+    // A sustained outward push eases back into the scenery once. Release
+    // or steer away to regain control immediately, without repeated bouncing.
+    if (!moving || targetVel.dot(edgeDirection) < targetVel.length() * 0.9) {
+      edgeDirection.set(0, 0, 0);
+      turnBack = 0;
+    } else {
+      targetVel.copy(edgeDirection).multiplyScalar(-5 * turnBack / 0.8);
+      turnBack = Math.max(0, turnBack - dt);
+    }
     playerVel.lerp(targetVel, 1 - Math.pow(0.0001, dt)); // smooth accel/decel
 
     playerPos.x += playerVel.x * dt;
@@ -2210,7 +2221,14 @@ export function createWorld(container, hooks) {
         playerPos.z = col.z + (dz / d) * minD;
       }
     }
-    boundWalk(playerPos, NEW_PATHS);
+    const hitEdge = boundWalk(playerPos, NEW_PATHS);
+    if (hitEdge && moving && !edgeDirection.lengthSq()) {
+      // Stop the running animation and look-ahead too, even with the stick held.
+      playerVel.set(0, 0, 0);
+      edgeDirection.copy(targetVel).normalize();
+      turnBack = 0.8;
+      hooks.onWalkEdge?.();
+    }
     // Invisible world wall: slide along the boundary
     const r = Math.hypot(playerPos.x, playerPos.z);
     if (r > WORLD_RADIUS) {
