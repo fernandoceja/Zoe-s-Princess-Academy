@@ -59,6 +59,7 @@ import {
 import { voiceText } from './flow/voice.js';
 import { canPauseIn, walksAfterResume } from './flow/pause.js';
 import { say as herSay, herLine, herGreeting } from './flow/say.js';
+import { countPractice } from './flow/skills.js';
 import { applyLang } from './i18n/lang.js';
 import { shortHint, mergedLines } from './flow/playfix.js';
 import { visualHtml } from './flow/visuals.js';
@@ -153,11 +154,18 @@ export const App: React.FC = () => {
   };
 
   const [paused, setPaused] = useState(false);
+  const [flightName, setFlightName] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
   const scootRef = useRef<any>(null);   // B4 lantern scoot: { plan, i } while she walks Jasmine's lanterns
   const [scootChip, setScootChip] = useState<string | null>(null);
   const [stopArmed, setStopArmed] = useState(false);   // Stop asks twice, so a stray tap does not end the walk
   const [mapPlayer, setMapPlayer] = useState({ x: 0, z: 4 });
+  // Swallow a rapid second tap that would land on a newly mounted sheet.
+  const sheetReady = useRef(0);
+  const openCollection = (tab: 'wardrobe' | 'treasurebook') => {
+    sheetReady.current = performance.now() + 320;
+    setPauseTab(tab);
+  };
   const [pauseTab, setPauseTab] = useState<
     'menu' | 'wardrobe' | 'treasurebook' | 'tutorial' | 'parent'
   >('menu');
@@ -219,7 +227,7 @@ export const App: React.FC = () => {
     const n = finds(day);
     setTreasuresToday(n);
     // Chime and sparkle only: no voice per gem, so a row of gems never cuts itself (or a princess) off.
-    showToast(`💎 ${gemLine(n, findsTotal(openLandIds()))} ✨`, 2200, false);
+    showToast(`💎 +1 gem! ${gemLine(n, findsTotal(openLandIds()))} ✨`, 2200, false);
   };
 
   // Grass friends (Nov 17): each has its own little sound. Sound effects only (no words), so they never talk over a princess.
@@ -363,6 +371,7 @@ export const App: React.FC = () => {
     worldRef.current?.setInputEnabled(true);
   };
   const pickKingdom = (npcId: string, mode: 'fly' | 'walk' = 'walk', onArrival?: () => void) => {
+    if (navApi.isFlying()) return;
     closeMap();
     if (!PRINCESSES[npcId]) return;
     const landName = PRINCESSES[npcId].landName;
@@ -371,12 +380,13 @@ export const App: React.FC = () => {
       worldRef.current?.clearTrail(); navApi.setFirefliesActive(false);
       worldRef.current?.setInputEnabled(false);
       const flying = navApi.flyTo(npcId, () => {
+        setFlightName('');
         if (phaseRef.current === 'roam' && !pausedRef.current) worldRef.current?.setInputEnabled(true);
         SoundFX.chime();
         if (onArrival) { onArrival(); return; }
         showToast(flewLine(landName), 3000, flewSay(landName));
       });
-      if (flying) { SoundFX.sparkle(); return; }
+      if (flying) { setFlightName(landName); SoundFX.sparkle(); return; }
       worldRef.current?.setInputEnabled(true);   // could not fly (world not drawn yet): walk with the fireflies instead
     }
     let lit = false;
@@ -572,11 +582,12 @@ export const App: React.FC = () => {
     if (q.test && kind === 'spellwrong') noteWrong(q.test.log, info && info.index, info && info.tile);
     if (q.test && kind === 'correct') finishRound(q.test.log, round, today());
 
+    if (!q.test && (kind === 'correct' || kind === 'reveal')) {
+      countPractice(Save.data, npcId, round, today());
+      Save.save();
+      setStars(Save.data.stars);
+    }
     if (kind === 'correct') {
-      if (!q.test) {
-        Save.save();
-        setStars(Save.data.stars);
-      }
       if (q.test) SoundFX.chime(); else SoundFX.star();
       // Her recorded praise on rounds 1, 3 and 5 (when she has one in this language); the usual lines otherwise.
       const praise = (!q.test && q.roundIdx % 2 === 0 && herLine(npcId, 'praise')) || praiseLine();
@@ -751,6 +762,7 @@ export const App: React.FC = () => {
     setInteractPrompt(null);
     setMapOpen(false);
     navApi.cancelFlight();
+    setFlightName('');
     endScoot();
     endToRoam();
     if (title) {
@@ -896,6 +908,9 @@ export const App: React.FC = () => {
           showToast(arrivedLine(nm), 3000, spoken(arrivedLine(nm)));
         },
         onNearNPC: updateProximity,
+        onWalkEdge() {
+          if (!pausedRef.current) showToast("Let's stay where the magic is!", 3200);
+        },
         onInteractRequest(npcId: string) {
           requestInteract(npcId);
         },
@@ -1016,6 +1031,14 @@ export const App: React.FC = () => {
       {/* Drag anywhere on the world to walk (play-test fix 1); the joystick below still works too. */}
       <DragWalk targetRef={containerRef} enabled={(gameState === 'roam' || gameState === 'scoot') && !paused && !mapOpen} />
 
+      {flightName && !paused && (
+        <div className="fixed inset-x-0 top-[70px] bottom-0 z-30 flex items-center justify-center touch-none" role="status">
+          <div className="mt-36 rounded-full bg-night text-cream px-5 py-3 font-bold text-lg shadow-lg">
+            <span className="inline-block animate-spin" aria-hidden="true">✨</span> {flightName}
+          </div>
+        </div>
+      )}
+
       {/* Floating HUD: the top bar stays up through dialogue and challenges (main.js keeps it; only the joystick is roam-only) */}
       {gameState !== 'title' && gameState !== 'tutorial' && !paused && (
         <>
@@ -1030,7 +1053,7 @@ export const App: React.FC = () => {
             canPause={canPauseIn(gameState)}
             pauseOnTop={(gameState === 'dialogue' || gameState === 'challenge') && !card}
             pauseAboveCard={!!card && !paused && canPauseIn(gameState)}
-            interactPrompt={interactPrompt}
+            interactPrompt={flightName ? null : interactPrompt}
             muted={muted}
             onToggleMute={handleToggleMute}
             onPause={handleTogglePause}
@@ -1137,14 +1160,16 @@ export const App: React.FC = () => {
 
       {/* Pause Menu & Secondary Modals */}
       {paused && (
-        <>
+        <div onClickCapture={e => {
+          if (e.detail && performance.now() < sheetReady.current) e.stopPropagation();
+        }}>
           {pauseTab === 'menu' && (
             <PauseMenu
               onResume={handleResume}
               onWorld={gameState !== 'roam' || card ? () => leaveAdventure(false) : undefined}
               onTitle={() => leaveAdventure(true)}
-              onOpenWardrobe={() => setPauseTab('wardrobe')}
-              onOpenTreasureBook={() => setPauseTab('treasurebook')}
+              onOpenWardrobe={() => openCollection('wardrobe')}
+              onOpenTreasureBook={() => openCollection('treasurebook')}
               onOpenTutorial={() => setPauseTab('tutorial')}
               onOpenParentCorner={() => setPauseTab('parent')}
             />
@@ -1186,7 +1211,7 @@ export const App: React.FC = () => {
               onBack={() => setPauseTab('menu')}
             />
           )}
-        </>
+        </div>
       )}
     </div>
   );

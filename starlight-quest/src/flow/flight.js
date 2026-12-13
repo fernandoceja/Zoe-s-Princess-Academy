@@ -6,8 +6,8 @@ import { kingdomLands } from '../engine-core.js';
 import { spoken } from './screens.js';
 
 export const FLIGHT = {
-  total: 1.5,     // seconds, start to landed (under the 2 s asked for)
-  peak: 0.55,     // the sparkle cover is full here; she is moved to the land at this moment
+  total: 1.0,     // seconds, start to landed (under the 2 s asked for)
+  peak: 0.35,     // the sparkle cover is full here; she is moved to the land at this moment
   height: 2.6,    // how high she floats up (none under Reduce Motion)
   land: 3,        // she lands this far in front of the princess (towards the hub), inside her talk ring (3.5)
 };

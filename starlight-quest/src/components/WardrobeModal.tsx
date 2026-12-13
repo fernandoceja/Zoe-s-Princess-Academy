@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { OUTFIT } from '../engine-core.js';
+import { OUTFIT, PORTRAIT_ZOE } from '../engine-core.js';
 import { SoundFX, Narrator } from '../engine-dom.js';
 import { WARDROBE, WARDROBE_CATS, wardrobeStatus, wardrobeSay, wardrobeCatSay, spoken } from '../flow/screens.js';
 
@@ -16,6 +16,33 @@ interface WardrobeModalProps {
   onBack: () => void;
 }
 
+const color = (n: number) => '#' + n.toString(16).padStart(6, '0');
+
+// Reuse the portrait and the world's palette without a second WebGL scene.
+function OutfitPreview({ outfit }: { outfit: WardrobeModalProps['currentOutfit'] }) {
+  const pick = (slot: 'skirt' | 'gem' | 'trail') => {
+    const options = OUTFIT[slot].choices;
+    return options.find(c => c.id === outfit[slot]) || options[0];
+  };
+  const trail = pick('trail');
+  const colors = trail.rainbow ? [0xff8080, 0xffdf4d, 0x57de99, 0x80aaff, 0xd980ff] : trail.trail;
+  return (
+    <svg viewBox="0 0 130 120" className="w-24 shrink-0" role="img" aria-label="Zoe">
+      <defs><clipPath id="zoe-face"><circle cx="65" cy="43" r="27" /></clipPath></defs>
+      <ellipse cx="65" cy="109" rx="48" ry="7" fill="#e9dafb" />
+      <path d="M53 61 Q37 61 33 78 L47 82 L26 103 Q65 119 104 103 L83 82 L97 78 Q93 61 77 61Z"
+        fill={color(pick('skirt').color)} stroke="#91507c" strokeWidth="2" />
+      <path d="M49 80 Q65 86 81 80 M32 100 Q65 112 98 100" stroke="#fff6c2" strokeWidth="4" fill="none" />
+      <image href={PORTRAIT_ZOE} x="38" y="16" width="54" height="54" clipPath="url(#zoe-face)" />
+      <path d="M45 24 L41 6 L55 15 L65 2 L75 15 L89 6 L85 24Z" fill="#ffd15a" stroke="#a86a22" strokeWidth="2" />
+      <path d="M65 7 L72 16 L65 25 L58 16Z" fill={color(pick('gem').color)} stroke="white" />
+      {colors.map((c: number, i: number) => <text key={i} x={i % 2 ? 104 : 1} y={107 - i * 18}
+        fill={color(c)} fontSize="26" stroke="#865883" strokeWidth=".5">✦</text>)}
+      {outfit.buddy && <text x="93" y="42" fontSize="26">🦋</text>}
+    </svg>
+  );
+}
+
 export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   stars,
   unlockedMilestones,
@@ -23,6 +50,17 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
   onSelectOutfit,
   onBack,
 }) => {
+  const list = React.useRef<HTMLDivElement>(null);
+  const [more, setMore] = React.useState(false);
+  const checkScroll = () => {
+    const el = list.current;
+    if (el) setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  };
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener('resize', checkScroll);
+    return () => window.removeEventListener('resize', checkScroll);
+  }, []);
   const has = (id: string) => unlockedMilestones.includes(id);
   const cat = (id: string) => WARDROBE_CATS.find((c: any) => c.id === id)!;
   const say = (text: string) => Narrator.speakText(text, { pitch: 1.15, rate: 0.95 });
@@ -55,11 +93,11 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
 
   return (
     <div className="zsq-sheet fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in pointer-events-auto overflow-y-auto">
-      <div className="w-full max-w-lg bg-gradient-to-b from-[#fefbf6] to-[#f4f7fd] rounded-[32px] border-4 border-[#ebd373] p-5 sm:p-7 shadow-2xl my-auto">
+      <div className="zsq-wardrobe w-full max-w-lg bg-gradient-to-b from-[#fefbf6] to-[#f4f7fd] rounded-[32px] border-4 border-[#ebd373] p-3 sm:p-5 shadow-2xl my-auto flex flex-col max-h-[94dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
+        <div className="zsq-outfit flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-3xl">👗</span>
+            <OutfitPreview outfit={currentOutfit} />
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-amber-950">
                 {WARDROBE.heading}
@@ -78,11 +116,11 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           </button>
         </div>
 
-        <div role="status" className="min-h-7 text-center font-bold text-purple-900">
+        <div role="status" className="shrink-0 min-h-7 text-center font-bold text-purple-900">
           <p key={hint.count} className="shake-card">{hint.text}</p>
         </div>
         {/* Categories */}
-        <div className="flex flex-col gap-4 max-h-[60vh] overflow-y-auto pr-1">
+        <div ref={list} onScroll={checkScroll} className="zsq-categories flex flex-col gap-4 min-h-0 max-h-[54dvh] overflow-y-auto overscroll-contain pr-1">
           {/* Sparkle Trail (10 Stars) */}
           <div className="p-3.5 bg-white rounded-2xl border-2 border-amber-200 shadow-xs">
             <button type="button" className="w-full min-h-[60px] flex items-center justify-between mb-2 text-left" onClick={() => explain('trail')}>
@@ -103,7 +141,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                   }`}
                 >
                   <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
-                    style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
+                    style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : color(c.color) }} />
                   {c.label}
                 </button>
               ))}
@@ -131,7 +169,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                     }`}
                   >
                     <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
-                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
+                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : color(c.color) }} />
                     {c.label}
                   </button>
                 ))}
@@ -162,7 +200,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
                     }`}
                   >
                     <span aria-hidden="true" className="block mx-auto mb-1 h-5 w-8 rounded-full border border-black/20"
-                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : '#' + c.color.toString(16).padStart(6, '0') }} />
+                      style={{ background: c.rainbow ? 'linear-gradient(90deg,#ff9090,#ffe177,#89deac,#b490fd)' : color(c.color) }} />
                     {c.label}
                   </button>
                 ))}
@@ -197,10 +235,13 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
           </div>
         </div>
 
+        <div className="h-6 shrink-0 text-center font-bold text-purple-900">
+          {more && <span>↓ <span>More outfits</span> ↓</span>}
+        </div>
         {/* Back Button */}
         <button
           onClick={onBack}
-          className="mt-5 w-full min-h-[60px] py-3 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 font-black text-base shadow-md active:scale-95"
+          className="shrink-0 w-full min-h-[60px] py-3 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 font-black text-base shadow-md active:scale-95"
         >
           {WARDROBE.done}
         </button>

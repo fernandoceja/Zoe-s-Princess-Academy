@@ -58,7 +58,7 @@ export const TreasureBookModal: React.FC<TreasureBookModalProps> = ({
         </div>
 
         <div role="status" className="min-h-7 text-center font-bold text-purple-900">
-          <p key={hint.count} className="shake-card">{hint.text}</p>
+          <p key={hint.count} className={hint.text ? "shake-card rounded-xl bg-amber-100 py-1 text-lg" : ""}>{hint.text}</p>
         </div>
         {/* Sticker Album Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[50vh] overflow-y-auto p-1">

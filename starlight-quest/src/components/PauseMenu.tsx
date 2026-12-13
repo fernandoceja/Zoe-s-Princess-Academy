@@ -19,7 +19,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   onOpenTutorial,
   onOpenParentCorner,
 }) => {
-  // Each button says its name when tapped. A second tap goes at once; if she waits a moment, it goes by itself.
+  // The two collection sheets read their own names on mount. Other actions give time to hear the label.
   // Tapping a different button meanwhile switches to that one. With sound off it just goes.
   const [armed, setArmed] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -29,6 +29,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   }, []);
   const tap = (id: string, label: string, act: () => void) => {
     window.clearTimeout(timer.current);
+    if (id === 'wardrobe' || id === 'treasure') { act(); return; }
     if (armed === id || Narrator.muted) { setArmed(null); act(); return; }
     setArmed(id);
     Narrator.speakText(spoken(label), { pitch: 1.15, rate: 0.95 });

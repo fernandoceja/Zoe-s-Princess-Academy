@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { PORTRAIT_ZOE, PRINCESSES, NPC_ORDER } from '../engine-core.js';
+import { applyLang, langMode } from '../i18n/lang.js';
+import { Save, PORTRAIT_ZOE, PRINCESSES, NPC_ORDER } from '../engine-core.js';
 import { Narrator } from '../engine-dom.js';
 import { TITLE, titleSay } from '../flow/screens.js';
 
@@ -14,13 +15,20 @@ export const TitleModal: React.FC<TitleModalProps> = ({
   hasSeenTutorial,
   onOpenTutorial,
 }) => {
+  const [language, setLanguage] = React.useState(langMode);
+  const toggleLanguage = () => {
+    Save.data.lang = language === 'ES' ? 'EN' : 'ES';
+    Save.save();
+    setLanguage(applyLang(Save.data.lang));
+  };
+
   // She reads the card aloud (iOS may hold the first speech until a tap, so the Listen button is always there).
   useEffect(() => {
     // Let the parent restore language and mute before the first spoken line.
     const timer = window.setTimeout(() => Narrator.speakText(titleSay(), { pitch: 1.15, rate: 0.95 }), 0);
     return () => window.clearTimeout(timer);
     // No stop on unmount: Start speaks the welcome line in the same tap, and a stop here would cut it.
-  }, []);
+  }, [language]);
 
   return (
     <div className="zsq-title fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in overflow-y-auto">
@@ -28,6 +36,12 @@ export const TitleModal: React.FC<TitleModalProps> = ({
         {/* Soft magical sparkle corners */}
         <div className="absolute -top-10 -right-10 w-28 h-28 bg-yellow-200/40 rounded-full blur-xl pointer-events-none" />
         <div className="absolute -bottom-10 -left-10 w-28 h-28 bg-purple-200/40 rounded-full blur-xl pointer-events-none" />
+
+        <button data-zsq-en onClick={toggleLanguage} aria-label="English / Español"
+          className="absolute right-2 top-2 z-10 min-h-[60px] px-2 rounded-2xl border-2 border-purple-200 bg-white text-sm text-night leading-tight">
+          <span lang="en" className={language === 'EN' ? 'font-black block' : 'block'}>{language === 'EN' && '✓ '}English</span>
+          <span lang="es" className={language === 'ES' ? 'font-black block' : 'block'}>{language === 'ES' && '✓ '}Español</span>
+        </button>
 
         {/* Crown Icon & Zoe Portrait */}
         <div className="relative inline-block mb-3">

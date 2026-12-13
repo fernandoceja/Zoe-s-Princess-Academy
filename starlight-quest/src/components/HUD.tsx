@@ -173,6 +173,8 @@ export const HUD: React.FC<HUDProps> = ({
         <div id="zsq-bearing" className="fixed right-3 bottom-3 z-20 pointer-events-none rounded-2xl bg-cream border-2 border-gold shadow-md px-3 py-1 text-center font-black text-night" hidden>
           <span className="block text-3xl leading-none" aria-hidden="true">↑</span>
           <span className="block text-sm">{nextPrincess.name}</span>
+          <span className="zsq-near text-xs">Near</span>
+          <span className="zsq-far text-xs">Far</span>
         </div>
       )}
 
