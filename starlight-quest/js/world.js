@@ -136,8 +136,24 @@ function buildPrincess(opts, tagId) {
     return mesh;
   };
 
-  // Dress: cone + puffy sleeves (two spheres)
-  add(new THREE.Mesh(G('dressCone', () => new THREE.ConeGeometry(0.55, 1.3, 12)), dressMat), 0, 0.65, 0);
+  // A turned bell with a rolled hem and shallow pleats, shared by every doll.
+  group.userData.doll = true;
+  skin.userData.finish = 'skin';
+  hairMat.userData.finish = 'lacquer';
+  dressMat.userData.finish = accentMat.userData.finish = 'satin';
+  const skirt = G('bell', () => {
+    const profile = [[0,0],[0.53,0],[0.59,0.045],[0.59,0.12],[0.54,0.38],
+      [0.46,0.66],[0.31,0.94],[0.26,1.15],[0,1.15]].map(([x,y]) => new THREE.Vector2(x,y));
+    const geo = new THREE.LatheGeometry(profile, 48);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const f = 1 + 0.034 * Math.cos(12 * Math.atan2(pos.getX(i), pos.getZ(i)));
+      pos.setXYZ(i, pos.getX(i) * f, pos.getY(i), pos.getZ(i) * f);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  });
+  add(new THREE.Mesh(skirt, dressMat), 0, 0, 0);
   const sleeveGeo = G('sleeve', () => new THREE.SphereGeometry(0.2, 10, 8));
   add(new THREE.Mesh(sleeveGeo, dressMat), -0.52, 1.28, 0);
   add(new THREE.Mesh(sleeveGeo, dressMat), 0.52, 1.28, 0);
@@ -145,9 +161,9 @@ function buildPrincess(opts, tagId) {
   add(new THREE.Mesh(G('bodice', () => new THREE.CylinderGeometry(0.24, 0.3, 0.45, 10)), accentMat), 0, 1.32, 0);
   if (opts.fancy) {
     // Short lilac overskirt (peplum) so the pink skirt still shows below, like her portrait;, white-gold hem trim, bodice star gem
-    add(new THREE.Mesh(G('overskirt', () => new THREE.ConeGeometry(0.42, 0.5, 12, 1, true)), accentMat), 0, 1.0, 0).material.side = THREE.DoubleSide;
+    add(new THREE.Mesh(G('overskirt', () => new THREE.SphereGeometry(0.43, 24, 10, 0, Math.PI * 2, 0, 1.55)), accentMat), 0, 0.76, 0).material.side = THREE.DoubleSide;
     const trimMat = M('hemTrim', () => new THREE.MeshStandardMaterial({ color: 0xfff6e6, roughness: 0.5, emissive: 0xc8a24a, emissiveIntensity: 0.25 }));
-    add(new THREE.Mesh(G('hemTrim', () => new THREE.TorusGeometry(0.55, 0.035, 6, 24)), trimMat), 0, 0.04, 0).rotation.x = Math.PI / 2;
+    add(new THREE.Mesh(G('hemTrim', () => new THREE.TorusGeometry(0.59, 0.035, 6, 36)), trimMat), 0, 0.04, 0).rotation.x = Math.PI / 2;
     const gemMat = M('pinkGem', () => new THREE.MeshStandardMaterial({ color: 0xff7fb0, roughness: 0.3, emissive: 0xff4f90, emissiveIntensity: 0.35 }));
     add(new THREE.Mesh(G('bodiceStar', () => starGeometry(0.075, 0.032)), gemMat), 0, 1.36, 0.285);
   }
@@ -155,13 +171,16 @@ function buildPrincess(opts, tagId) {
   const armGeo = G('arm', () => new THREE.CylinderGeometry(0.06, 0.05, 0.5, 8));
   add(new THREE.Mesh(armGeo, skin), -0.56, 1.05, 0).rotation.z = 0.25;
   add(new THREE.Mesh(armGeo, skin), 0.56, 1.05, 0).rotation.z = -0.25;
+  const hands = G('hand', () => new THREE.SphereGeometry(0.1, 10, 8));
+  for (const sign of [-1, 1]) add(new THREE.Mesh(hands, skin), sign * 0.5, 0.81, 0);
+  const neck = group.children.length;
   // Head
-  add(new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.32, 14, 12)), skin), 0, 1.86, 0);
+  add(new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.32, 28, 18)), skin), 0, 1.86, 0);
   // Cheek blush: two tiny pink spheres
   const blushMat = M('blush', () => new THREE.MeshStandardMaterial({ color: 0xff9eb0, roughness: 1 }));
   const blushGeo = G('blush', () => new THREE.SphereGeometry(0.045, 8, 6));
-  add(new THREE.Mesh(blushGeo, blushMat), -0.14, 1.8, 0.28);
-  add(new THREE.Mesh(blushGeo, blushMat), 0.14, 1.8, 0.28);
+  add(new THREE.Mesh(blushGeo, blushMat), -0.14, 1.8, 0.287);
+  add(new THREE.Mesh(blushGeo, blushMat), 0.14, 1.8, 0.287);
   // Face: two small dark eyes with a white glint each, and a soft smile arc
   const eyeMat = M('eye', () => new THREE.MeshStandardMaterial({ color: 0x2a1f3d, roughness: 0.4 }));
   const glintMat = M('glint', () => new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -169,29 +188,29 @@ function buildPrincess(opts, tagId) {
   const eyeGeo = G('eye', () => new THREE.SphereGeometry(0.045, 10, 8));
   const glintGeo = G('glint', () => new THREE.SphereGeometry(0.014, 6, 6));
   [-1, 1].forEach((s) => {
-    add(new THREE.Mesh(eyeGeo, eyeMat), s * 0.1, 1.87, 0.29).scale.set(0.9, 1.2, 0.6);
-    add(new THREE.Mesh(glintGeo, glintMat), s * 0.1 + 0.015, 1.895, 0.315);
+    add(new THREE.Mesh(eyeGeo, eyeMat), s * 0.1, 1.87, 0.305).scale.set(1, 1.32, 0.65);
+    add(new THREE.Mesh(glintGeo, glintMat), s * 0.1 + 0.015, 1.895, 0.333);
   });
   // Lower half of a thin ring = smile
-  add(new THREE.Mesh(G('smile', () => new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI)), smileMat), 0, 1.79, 0.3).rotation.z = Math.PI;
+  add(new THREE.Mesh(G('smile', () => new THREE.TorusGeometry(0.07, 0.012, 6, 12, Math.PI)), smileMat), 0, 1.81, 0.319).rotation.z = Math.PI;
 
   // Hair by style
   if (opts.hairStyle === 'wavy') {
     // Long wavy dark-brown hair: flattened sphere mass behind head + side falls
-    const mass = add(new THREE.Mesh(G('hairMass', () => new THREE.SphereGeometry(0.4, 12, 10)), hairMat), 0, 1.78, -0.18);
+    const mass = add(new THREE.Mesh(G('hairMass', () => new THREE.SphereGeometry(0.4, 24, 16)), hairMat), 0, 1.78, -0.18);
     mass.scale.set(1.05, 1.7, 0.8);
     const fz = opts.fancy ? 0.05 - 0.08 : 0.05; // fancy: side falls sit back so her face shows from above
     const fallGeo = G('hairFall', () => new THREE.SphereGeometry(0.16, 8, 8));
     const l = add(new THREE.Mesh(fallGeo, hairMat), -0.32, 1.35, fz); l.scale.set(1, 2.2, 1);
     const r = add(new THREE.Mesh(fallGeo, hairMat), 0.32, 1.35, fz); r.scale.set(1, 2.2, 1);
     // Cap over the top of the head
-    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairMat), 0, 1.88, -0.02);
+    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.39)), hairMat), 0, 1.88, -0.02);
   } else if (opts.hairStyle === 'long') {
-    const mass = add(new THREE.Mesh(G('hairMass', () => new THREE.SphereGeometry(0.4, 12, 10)), hairMat), 0, 1.7, -0.2);
+    const mass = add(new THREE.Mesh(G('hairMass', () => new THREE.SphereGeometry(0.4, 24, 16)), hairMat), 0, 1.7, -0.2);
     mass.scale.set(1.0, 2.1, 0.75);
-    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairMat), 0, 1.88, -0.02);
+    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.39)), hairMat), 0, 1.88, -0.02);
   } else if (opts.hairStyle === 'braid') {
-    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairMat), 0, 1.88, -0.02);
+    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.39)), hairMat), 0, 1.88, -0.02);
     const braidGeo = G('braid', () => new THREE.SphereGeometry(0.11, 8, 8));
     for (let i = 0; i < 4; i++) {
       const b = add(new THREE.Mesh(braidGeo, hairMat), 0.22 - i * 0.02, 1.5 - i * 0.28, -0.32 - i * 0.03);
@@ -199,24 +218,31 @@ function buildPrincess(opts, tagId) {
     }
   } else if (opts.hairStyle === 'curls') {
     // Soft ring of round curls framing the face (back and sides), plus a cap on top
-    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairMat), 0, 1.88, -0.02);
+    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.39)), hairMat), 0, 1.88, -0.02);
     const curlGeo = G('curl', () => new THREE.SphereGeometry(0.16, 10, 8));
     const ring = [[-0.34, 1.98, 0], [0.34, 1.98, 0], [0, 2.1, -0.12], [-0.2, 2.06, -0.1], [0.2, 2.06, -0.1],
       [-0.4, 1.76, -0.08], [0.4, 1.76, -0.08], [-0.3, 1.58, -0.14], [0.3, 1.58, -0.14], [0, 1.82, -0.32]];
     ring.forEach(([x, y, z]) => add(new THREE.Mesh(curlGeo, hairMat), x, y, z));
   } else { // 'bun'
-    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55)), hairMat), 0, 1.88, -0.02);
+    add(new THREE.Mesh(G('hairCap', () => new THREE.SphereGeometry(0.335, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.39)), hairMat), 0, 1.88, -0.02);
     add(new THREE.Mesh(G('bun', () => new THREE.SphereGeometry(0.18, 10, 8)), hairMat), 0, 2.22, -0.18);
   }
 
+  // Painted curls frame the forehead, leaving the eyes visible from above.
+  const fringe = G('fringe', () => new THREE.SphereGeometry(.145,16,10));
+  for (const side of [-1,1]) {
+    const curl = add(new THREE.Mesh(fringe,hairMat),side*.18,2.065,.183);
+    curl.scale.set(1.42,.68,.89);
+    curl.rotation.z = -side*.64;
+  }
   // Tiny tiara: gold, or silver for Zoe (matches her portrait)
   if (opts.tiara !== false) {
-    const tiara = add(new THREE.Mesh(G('tiara', () => new THREE.TorusGeometry(0.16, 0.035, 8, 16, Math.PI)), opts.tiaraColor === 'silver' ? silverMat : goldMat), 0, 2.12, 0.02);
+    const tiara = add(new THREE.Mesh(G('tiara', () => new THREE.TorusGeometry(0.16, 0.035, 8, 16, Math.PI)), opts.tiaraColor === 'silver' ? silverMat : goldMat), 0, 2.14, 0.155);
     tiara.rotation.x = -0.15;
     if (opts.fancy) {
       // Bigger, more upright tiara with three pink gems along the top
       tiara.scale.setScalar(1.4);
-      tiara.rotation.x = -1.0;
+      tiara.rotation.x = -0.35;
       // Zoe's own copy of the pink gem (the Wardrobe recolors it; the shared pinkGem stays pink)
       const gemMat = tiaraGemMat = M('pinkGem', () => new THREE.MeshStandardMaterial({ color: 0xff7fb0, roughness: 0.3, emissive: 0xff4f90, emissiveIntensity: 0.35 })).clone();
       const tGemGeo = G('tiaraGem', () => new THREE.SphereGeometry(0.045, 8, 6));
@@ -234,6 +260,44 @@ function buildPrincess(opts, tagId) {
     [-1, 1].forEach((sx) => add(new THREE.Mesh(earGeo, earMat), sx * 0.3, 1.72, 0.05));
   }
 
+  // Rotate the face up toward the play camera. Keep long hair and braids
+  // hanging vertically. The finished batches below double as tap targets.
+  const head = new THREE.Group();
+  head.position.y = 1.96;
+  head.rotation.x = -0.34;
+  head.scale.setScalar(1.34);
+  for (const part of group.children.slice(neck)) {
+    if (part.material === hairMat && part.position.y < 1.81) continue;
+    part.position.y -= 1.86;
+    head.add(part);
+  }
+  group.add(head);
+  // Bake static parts once in doll space. The skin batch carries painted face
+  // colors. Keep wardrobe materials separate so recoloring stays local to Zoe.
+  group.updateMatrixWorld(true);
+  const batches = new Map();
+  const transform = new THREE.Object3D();
+  transform.rotation.order = 'YXZ';
+  for (const part of hitMeshes) {
+    const m = part.material;
+    const painted = m === skin || m === blushMat || m === eyeMat || m === glintMat || m === smileMat;
+    const key = painted ? skin : m;
+    if (!batches.has(key)) batches.set(key, makeMerger(THREE));
+    part.matrixWorld.decompose(transform.position, transform.quaternion, transform.scale);
+    const { position: p, rotation: r, scale: s } = transform;
+    batches.get(key).add(part.geometry, painted ? m.color.getHex() : 0xffffff,
+      p.x,p.y,p.z, r.x,r.y,r.z, s.x,s.y,s.z);
+  }
+  group.clear();
+  hitMeshes.length = 0;
+  for (const [material, batch] of batches) {
+    const m = material === skin ? skin.clone() : material;
+    if (material === skin) {
+      m.color.setHex(0xffffff);
+      m.vertexColors = true;
+    }
+    add(new THREE.Mesh(batch.build(), m), 0, 0, 0);
+  }
   group.scale.setScalar(PRINCESS_SCALE);
   return { group, hitMeshes, dressMat, tiaraGemMat };
 }
@@ -292,6 +356,113 @@ function paintGround(paving) {
   return tile;
 }
 
+// Small, repeatable stamp sheets for carved and painted scenery.
+function toySurfaces() {
+  const wood = makeCanvasSprite((c,s) => {
+    c.fillStyle = '#fff1d9'; c.fillRect(0,0,s,s);
+    for (let i = -2; i < 28; i++) {
+      c.strokeStyle = i % 3 ? '#ae625644' : '#813a3655';
+      c.lineWidth = i % 3 ? 1 : 3;
+      c.beginPath(); c.moveTo(5*i,0);
+      c.bezierCurveTo(5*i+12,30,5*i-12,98,5*i,128); c.stroke();
+    }
+  },128);
+  const stone = makeCanvasSprite((c,s) => {
+    c.fillStyle = '#d69eb3'; c.fillRect(0,0,s,s);
+    for (let i=0; i<8; i++) for (let j=-1; j<4; j++) {
+      const x = 32*j + (i%2)*16;
+      c.fillStyle = '#fff'; c.fillRect(x,i*16,31,15);
+      c.fillStyle = (i+j)%3 ? '#fff3e8' : '#f9e3f3'; c.fillRect(x,i*16+2,31,13);
+    }
+  },128);
+  const roof = makeCanvasSprite((c,s) => {
+    for (let i=8; i>=-1; i--) for (let j=-1; j<=8; j++) {
+      const x = 16*j + (i%2)*8;
+      c.fillStyle = '#bd6aad'; c.fillRect(x,i*16,16,20);
+      c.fillStyle = '#fff'; c.fillRect(x+1,i*16,14,16);
+      c.beginPath(); c.arc(x+8,i*16+15,7,0,Math.PI); c.fill();
+    }
+  },128);
+  for (const map of [wood,stone,roof]) map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  return { wood, stone, roof };
+}
+
+function dressCastle(castle, towers, gold) {
+  // Molded gold eaves and softly glowing arched window inserts.
+  const rim = new THREE.InstancedMesh(new THREE.TorusGeometry(1.59,.105,8,32),gold,12);
+  const arch = new THREE.Shape();
+  arch.moveTo(-.34,0); arch.lineTo(.34,0); arch.lineTo(.34,.68);
+  arch.absarc(0,.68,.34,0,Math.PI,false); arch.closePath();
+  const inset = new THREE.ExtrudeGeometry(arch,{depth:.04,bevelThickness:.035,bevelSize:.035,bevelSegments:2});
+  const panes = new THREE.InstancedMesh(inset,new THREE.MeshStandardMaterial({
+    color:0xffdd8a, emissive:0xff9a39, emissiveIntensity:.72, roughness:.2
+  }), 28);
+  const frames = new THREE.InstancedMesh(inset,gold,28);
+  const part = new THREE.Object3D();
+  let n=0;
+  function windowAt(x,y,z,a) {
+    part.rotation.set(0,a,0);
+    part.position.set(x,y-.09,z); part.scale.set(1.28,1.17,1); part.updateMatrix();
+    frames.setMatrixAt(n,part.matrix);
+    part.translateZ(.055); part.position.y+=.09; part.scale.setScalar(1); part.updateMatrix();
+    panes.setMatrixAt(n++,part.matrix);
+  }
+  towers.forEach(([x,z],i) => {
+    for (const angle of [-.96,0,.96]) {
+      for (const y of [2.4,5.2]) {
+        const r = 1.73 - y*.028;
+        windowAt(x+Math.sin(angle)*r,y,z+Math.cos(angle)*r,angle);
+      }
+    }
+    for (const [j,y] of [0.3,4.55,6.95].entries()) {
+      part.position.set(x,y,z); part.rotation.set(Math.PI/2,0,0);
+      part.scale.setScalar(j===0?1.08:1); part.updateMatrix(); rim.setMatrixAt(3*i+j,part.matrix);
+    }
+  });
+  for (const x of [-1.5,-.5,.5,1.5]) windowAt(x,3.42,.33,0);
+  panes.userData.windowPane = true;
+  const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.06,1.8,8),gold,4);
+  const silk = new THREE.MeshStandardMaterial({color:0xb43284,side:THREE.DoubleSide});
+  silk.userData.finish = 'ribbon';
+  const pennant = new THREE.PlaneGeometry(1.6,.94,12,1);
+  const pos = pennant.attributes.position;
+  for (let i=0; i<pos.count; i++) {
+    const u = pennant.attributes.uv.getX(i);
+    pos.setXYZ(i,1.6*u,pos.getY(i)*(1-.94*u),0);
+  }
+  const flags = new THREE.InstancedMesh(pennant,silk,4);
+  towers.forEach(([x,z],i) => {
+    poles.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,10.5,z));
+    flags.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,10.87,z));
+  });
+  castle.add(rim,frames,panes,poles,flags);
+}
+
+// Eight low flower boxes between exits. No new colliders or interaction targets.
+function plantPlaza(scene) {
+  const leaf = new THREE.MeshStandardMaterial({ roughness:.5 });
+  leaf.userData.finish = 'leaf';
+  const hedge = new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,7),leaf,8*9);
+  const posy = new THREE.InstancedMesh(new THREE.SphereGeometry(1,7,5),
+    new THREE.MeshStandardMaterial({roughness:.34}),8*9*6);
+  const part = new THREE.Object3D(), tint = new THREE.Color();
+  for (let i=0; i<72; i++) {
+    const a = (Math.floor(i/9)+.5)*Math.PI/4 + (i%9-4)*.026;
+    const r = i%2 ? 9.35 : 9.72, x = r*Math.cos(a), z = r*Math.sin(a);
+    const height = .32+.07*Math.sin(i*5);
+    part.position.set(x,.08,z); part.scale.set(.46,height,.46); part.updateMatrix();
+    hedge.setMatrixAt(i,part.matrix); hedge.setColorAt(i,tint.setHex(i%2?0x469977:0x79c768));
+    for (let j=0; j<6; j++) {
+      const angle = j*1.257+i;
+      part.position.set(x+(j?.115:0)*Math.cos(angle),.1+height+(j?0:.05),z+(j?.115:0)*Math.sin(angle));
+      part.scale.set(.092,.073,.092); part.updateMatrix();
+      posy.setMatrixAt(i*6+j,part.matrix);
+      posy.setColorAt(i*6+j,tint.setHex(j?[0xff6598,0xffeedf,0xff98bd][i%3]:0xffbc26));
+    }
+  }
+  scene.add(hedge,posy);
+}
+
 function tiled(geo, across, along = across) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * across, uv.getY(i) * along);
@@ -328,7 +499,7 @@ export function createWorld(container, hooks) {
   const deviceRatio = window.devicePixelRatio || 1;
   let worldPaused = false; // declared early: onResize reads it
   let pixelRatio = Math.min(deviceRatio, isHandheld ? 1.5 : 2);
-  const MIN_PIXEL_RATIO = 1.25; // adaptive step-down floor (one step, once per session)
+  const MIN_PIXEL_RATIO = 1; // WebGL only. DOM instructions stay at native resolution.
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -360,12 +531,12 @@ export function createWorld(container, hooks) {
   })();
   scene.add(skyMesh);
 
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 54);
 
   // Lights: soft cool-lilac sky fill + warm low golden-afternoon sun for a lit side and a shade side; no shadow maps (tablet perf)
   scene.add(new THREE.HemisphereLight(0xf3f0ff, 0xb8dca0, 1.05));
   const sun = new THREE.DirectionalLight(0xffe0b5, 1.7);
-  sun.position.set(18, 20, 14);
+  sun.position.set(-16, 21, 9);
   scene.add(sun);
 
   // --- Colliders ------------------------------------------------------------
@@ -398,6 +569,7 @@ export function createWorld(container, hooks) {
   });
   const patchMatLight = pastel(0xc9eeb0);
   patchMat.map = patchMatLight.map = meadow;
+  for (const m of [ground.material,patchMat,patchMatLight]) m.userData.finish = 'lawn';
   [[-22, -2], [22, 8], [-4, 22], [6, -24]].forEach(([x, z]) => {
     const p = new THREE.Mesh(patchGeo, patchMatLight);
     // Slightly below the deeper patches so overlaps don't z-fight
@@ -410,7 +582,8 @@ export function createWorld(container, hooks) {
   plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02;
   scene.add(plaza);
   // Gold ring around plaza
-  const ring = new THREE.Mesh(new THREE.RingGeometry(8.5, 9.1, 48), goldMat);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(8.8,.31,10,96), goldMat);
+  ring.scale.z = .4;
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03;
   scene.add(ring);
 
@@ -432,8 +605,8 @@ export function createWorld(container, hooks) {
   {
     const STONES_PER_EDGE = 10;
     const stoneMesh = new THREE.InstancedMesh(
-      new THREE.CylinderGeometry(0.32, 0.38, 0.08, 7),
-      new THREE.MeshStandardMaterial({ color: 0xfff4e2, roughness: 0.85, flatShading: true }),
+      new THREE.SphereGeometry(.32, 10, 7).scale(1,.34,1),
+      new THREE.MeshStandardMaterial({ color: 0xfff4e2, roughness: 0.36 }),
       Object.keys(LANDS).length * 2 * STONES_PER_EDGE
     );
     const dummy = new THREE.Object3D();
@@ -478,10 +651,14 @@ export function createWorld(container, hooks) {
 
   // --- Starlight Castle (hub, set back so the plaza stays walkable) ---------
   const castle = new THREE.Group();
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xffe3ee, roughness: 0.85, emissive: 0xffc4dc, emissiveIntensity: 0.22, flatShading: true });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0xff9ec6, roughness: 0.6, flatShading: true });
-  const towerGeo = new THREE.CylinderGeometry(1.5, 1.7, 7, 12);
-  const roofGeo = new THREE.ConeGeometry(2.1, 2.8, 12);
+  const paint = toySurfaces();
+  plantPlaza(scene);
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xffe9eb, map: paint.stone });
+  wallMat.userData.finish = 'ceramic';
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xe565a8, map: paint.roof });
+  roofMat.userData.finish = 'lacquer';
+  const towerGeo = new THREE.CylinderGeometry(1.5, 1.7, 7, 32);
+  const roofGeo = new THREE.ConeGeometry(2.1, 2.8, 32);
   const towerPos = [[-3.4, 0], [3.4, 0], [-1.7, -2.2], [1.7, -2.2]];
   towerPos.forEach(([x, z]) => {
     const t = new THREE.Mesh(towerGeo, wallMat); t.position.set(x, 3.5, z); castle.add(t);
@@ -491,9 +668,21 @@ export function createWorld(container, hooks) {
   keep.position.set(0, 2.5, -1.2); castle.add(keep);
   const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 2.4, 4), roofMat);
   keepRoof.position.set(0, 6.2, -1.2); keepRoof.rotation.y = Math.PI / 4; castle.add(keepRoof);
-  // Gold door
-  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.8), goldMat);
-  door.position.set(0, 1.4, 0.32); castle.add(door);
+  // Recessed double doors with a gold surround and two painted handles.
+  const portal = new THREE.Shape();
+  portal.moveTo(-1,0); portal.lineTo(1,0); portal.lineTo(1,1.96);
+  portal.absarc(0,1.96,1,0,Math.PI,false); portal.closePath();
+  const arch = new THREE.ExtrudeGeometry(portal,{depth:.09,bevelThickness:.05,bevelSize:.07,bevelSegments:3});
+  const surround = new THREE.Mesh(arch,goldMat);
+  surround.position.z = .37; castle.add(surround);
+  const door = new THREE.Mesh(arch,new THREE.MeshStandardMaterial({map:paint.wood,color:0x9c488b}));
+  door.position.z = .54; door.scale.set(.89,.94,1); castle.add(door);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(.045,2.8,.04),goldMat);
+  seam.position.set(0,1.4,.7); castle.add(seam);
+  const knobs = new THREE.InstancedMesh(new THREE.SphereGeometry(.104,10,8),goldMat,2);
+  knobs.setMatrixAt(0,new THREE.Matrix4().makeTranslation(-.2,1.1,.73));
+  knobs.setMatrixAt(1,new THREE.Matrix4().makeTranslation(.2,1.1,.73));
+  castle.add(knobs);
   // Star on top
   const starGeo = starGeometry(0.9, 0.38);
   const castleStar = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide }));
@@ -517,6 +706,7 @@ export function createWorld(container, hooks) {
   castleCrown.position.set(0, 8.8, -1.2); castleCrown.visible = false; castle.add(castleCrown);
   // Off to the north-west so it never stands between the camera and Belle's path.
   castle.position.set(CASTLE_POS.x, 0, CASTLE_POS.z);
+  dressCastle(castle, towerPos, goldMat);
   scene.add(castle);
   addCollider(CASTLE_POS.x, CASTLE_POS.z, CASTLE_R);
 
@@ -607,7 +797,9 @@ export function createWorld(container, hooks) {
   {
     const c = landCenters.library;
     const trunkGeo = new THREE.CylinderGeometry(0.35, 0.5, 3.2, 8);
-    const trunkMat = pastel(0x8a5a3b);
+    const trunkMat = pastel(0xb36942);
+    trunkMat.map = paint.wood;
+    trunkMat.userData.finish = 'wood';
     const bookGeo = new THREE.BoxGeometry(0.9, 1.2, 0.28);
     const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
     const N = 14;
@@ -615,7 +807,17 @@ export function createWorld(container, hooks) {
     // Lamp posts reuse the trunk mesh (thin + short), so they cost no extra draw call
     const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, N + LAMPS);
     const books = new THREE.InstancedMesh(bookGeo, bookMat, N * 2 + 8);
-    const canopies = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.5, 0), pastel(0xffffff), N);
+    // Scalloped treetops carved from a single smooth sphere.
+    const crown = new THREE.SphereGeometry(1.5,32,18);
+    const cp = crown.attributes.position;
+    for (let i=0; i<cp.count; i++) {
+      const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+      const f = 1 + .09*Math.cos(5*Math.atan2(x,z)+y)*Math.max(0,1-y*y/2.25) + .055*Math.cos(y*6);
+      cp.setXYZ(i,x*f,y*f*1.06,z*f);
+    }
+    crown.computeVertexNormals();
+    const canopies = new THREE.InstancedMesh(crown, pastel(0xffffff), N);
+    canopies.material.userData.finish = 'leaf';
     const dummy = new THREE.Object3D();
     const palette = [0xff6b8a, 0x60a5fa, 0xffd34d, 0x6ee7a8, 0xb982f4, 0xff9e57];
     const col = new THREE.Color();
@@ -787,13 +989,20 @@ export function createWorld(container, hooks) {
     // Flowers: instanced stems + instanced petal discs
     const stemGeo = new THREE.CylinderGeometry(0.05, 0.07, 1.1, 6);
     const stemMat = pastel(0x4caf6d);
-    const petalGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 10);
+    const petalGeo = new THREE.SphereGeometry(.34,42,8);
+    const pp = petalGeo.attributes.position;
+    for (let i=0; i<pp.count; i++) {
+      const f = 1 + .19 * Math.cos(7*Math.atan2(pp.getX(i),pp.getZ(i)));
+      pp.setXYZ(i,pp.getX(i)*f,pp.getY(i)*.29,pp.getZ(i)*f);
+    }
+    petalGeo.computeVertexNormals();
     const petalMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
     const centerGeo = new THREE.SphereGeometry(0.13, 8, 6);
     const centerMat = pastel(0x8a5a3b);
     const N = 42;
     const stems = new THREE.InstancedMesh(stemGeo, stemMat, N);
     const petals = new THREE.InstancedMesh(petalGeo, petalMat, N);
+    petals.userData.perch = true;
     const centers = new THREE.InstancedMesh(centerGeo, centerMat, N);
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
@@ -865,6 +1074,8 @@ export function createWorld(container, hooks) {
     const pond = new THREE.Mesh(new THREE.CircleGeometry(2.6, 28),
       new THREE.MeshStandardMaterial({ color: 0x8fd4f5, roughness: 0.35 }));
     pond.rotation.x = -Math.PI / 2; pond.position.set(c.x + 5.5, 0.035, c.z - 4.5);
+    pond.userData.mirror = true;
+    for (const o of [stems, petals, centers]) o.userData.reflect = true;
     scene.add(pond);
     const pondRim = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.1, 28), pastel(0xf1e6d2));
     pondRim.rotation.x = -Math.PI / 2; pondRim.position.set(c.x + 5.5, 0.03, c.z - 4.5);
@@ -939,10 +1150,13 @@ export function createWorld(container, hooks) {
     houseSpots.forEach((h, i) => {
       const g = new THREE.Group();
       const walls = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 3), pastel(wallColors[i]));
+      walls.material.map = paint.stone;
       walls.position.y = 1.3; g.add(walls);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.8, 4), pastel(roofColors[i]));
+      roof.material.map = paint.roof;
       roof.position.y = 3.5; roof.rotation.y = Math.PI / 4; g.add(roof);
       const doorM = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.6), pastel(0x8a5a3b));
+      doorM.material.map = paint.wood;
       doorM.position.set(0, 0.8, 1.51); g.add(doorM);
       const winM = new THREE.MeshStandardMaterial({ color: 0xfffbe8, roughness: 0.3, emissive: 0xffe2a0, emissiveIntensity: 0.5 }); // warm lit windows
       const win = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), winM);
@@ -1160,7 +1374,8 @@ export function createWorld(container, hooks) {
       const p = pickOuter(0.8);
       if (p && !bushSpots.some((b) => Math.hypot(p.x - b.x, p.z - b.z) < 3)) bushSpots.push(p);
     }
-    const bushes = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.85, 0), pastel(0xffffff), bushSpots.length);
+    const bushes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.85,12,9), pastel(0xffffff), bushSpots.length);
+    bushes.material.userData.finish = 'leaf';
     const blooms = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 6, 4), new THREE.MeshStandardMaterial({ roughness: 0.7 }), bushSpots.length * 3);
     bushSpots.forEach((b, i) => {
       const rnd = b.rnd || rand;
@@ -1192,6 +1407,7 @@ export function createWorld(container, hooks) {
     // Grass: ~330 blades in clumps of 3 (sized to read from the phone camera)
     const CLUMPS = 110, OUTER_CLUMPS = 45; // outer ring adds +45 clumps (+41%)
     const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(0.14, 0.65, 4), pastel(0xffffff), (CLUMPS + OUTER_CLUMPS) * 3);
+    grass.material.userData.finish = 'leaf';
     let g = 0;
     for (let k = 0; k < CLUMPS + OUTER_CLUMPS; k++) {
       const p = k < CLUMPS ? pickSpot(0.3) : pickOuter(0.3);
@@ -1214,19 +1430,27 @@ export function createWorld(container, hooks) {
     scene.add(grass);
   }
 
+  const contact = makeCanvasSprite((c, size) => {
+    const r = size / 2, falloff = c.createRadialGradient(r,r,0,r,r,r);
+    falloff.addColorStop(0, '#fff');
+    falloff.addColorStop(0.52, '#ffffffbd');
+    falloff.addColorStop(1, '#ffffff00');
+    c.fillStyle = falloff;
+    c.fillRect(0,0,size,size);
+  });
   // --- Soft blob shadows under scenery (one instanced draw, no shadow maps) ---
   {
     const props = colliders.filter((c) => c.r >= 0.7);
     const propShadows = new THREE.InstancedMesh(
       new THREE.CircleGeometry(1, 24),
-      new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.18, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0x1a1030, map: contact, transparent: true, opacity: 0.44, depthWrite: false }),
       props.length
     );
     const dummy = new THREE.Object3D();
     props.forEach((c, i) => {
       dummy.position.set(c.x, 0.045, c.z);
       dummy.rotation.set(-Math.PI / 2, 0, 0);
-      dummy.scale.setScalar(c.shadowR || c.r * 1.15);
+      dummy.scale.setScalar((c.shadowR || c.r * 1.15) * 1.6);
       dummy.updateMatrix();
       propShadows.setMatrixAt(i, dummy.matrix);
     });
@@ -1263,7 +1487,7 @@ export function createWorld(container, hooks) {
     // Flower tops for perching (calm motion): read the meadow's petal discs, skip any near an NPC pad.
     const perch = [];
     scene.traverse((o) => {
-      if (o.isInstancedMesh && o.count === 42 && o.geometry.parameters && o.geometry.parameters.radiusTop === 0.32) {
+      if (o.isInstancedMesh && o.userData.perch) {
         const m = new THREE.Matrix4(), v = new THREE.Vector3();
         for (let i = 0; i < o.count; i++) {
           o.getMatrixAt(i, m); v.setFromMatrixPosition(m);
@@ -1359,6 +1583,7 @@ export function createWorld(container, hooks) {
       }),
       depthWrite: false, blending: THREE.AdditiveBlending,
     }));
+    motePoints.userData.fireflies = true;
     motePoints.frustumCulled = false;
     scene.add(motePoints);
   }
@@ -1366,10 +1591,10 @@ export function createWorld(container, hooks) {
   const addShadow = (radius) => {
     const sh = new THREE.Mesh(
       G('blobShadow', () => new THREE.CircleGeometry(1, 24)),
-      M('blobShadow', () => new THREE.MeshBasicMaterial({ color: 0x1a1030, transparent: true, opacity: 0.25, depthWrite: false }))
+      M('blobShadow', () => new THREE.MeshBasicMaterial({ color: 0x1a1030, map: contact, transparent: true, opacity: 0.58, depthWrite: false }))
     );
     sh.rotation.x = -Math.PI / 2;
-    sh.scale.setScalar(radius);
+    sh.scale.setScalar(radius * 1.55);
     sh.renderOrder = 1;
     scene.add(sh);
     return sh;
@@ -1909,17 +2134,16 @@ export function createWorld(container, hooks) {
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
 
   // --- Camera ----------------------------------------------------------------
-  const camBase = new THREE.Vector3(0, 13.5, 10.5); // ~52-55 deg pitch
+  const camBase = new THREE.Vector3(0, 9.65, 10.25); // Show faces and the next bend in the path.
   const camOffset = camBase.clone();
 
   // Portrait phones are narrow, so pull back and widen the lens as aspect drops
-  // below 1. Same pitch, eased in, clamped at a ~390x844 phone; aspect >= 1
-  // keeps the original framing exactly.
+  // below 1. Clamp the pullback to keep the figure legible at 390x844.
   function frameForAspect(aspect) {
     const k = Math.min(1, Math.max(0, (1 - aspect) / 0.54));
     const ease = k * k * (3 - 2 * k);
-    camera.fov = 50 + 12 * ease;
-    camOffset.copy(camBase).multiplyScalar(1 + 0.85 * ease);
+    camera.fov = 47 + 12 * ease;
+    camOffset.copy(camBase).multiplyScalar(1 + 0.43 * ease);
   }
   const camTarget = new THREE.Vector3().copy(playerPos).add(camOffset);
   const lookTarget = new THREE.Vector3().copy(playerPos);
@@ -2236,7 +2460,7 @@ export function createWorld(container, hooks) {
   let disposed = false;
   let simTime = 0; // seconds of un-paused play; replaces clock.elapsedTime so pauses never make time leap
 
-  // Adaptive resolution: one step down to MIN_PIXEL_RATIO if play stays slow, never back up.
+  // Adaptive resolution: shed one step per slow window without oscillating.
   const WARMUP_MS = 3000;      // ignore shader-compile spikes after load / resume / tab return
   const SLOW_WINDOW_MS = 2000; // continuous slow play needed to step down
   const SLOW_AVG_MS = 22;      // average frame time above this = under ~45 fps
@@ -2257,8 +2481,8 @@ export function createWorld(container, hooks) {
     winMs += gap; winFrames++;
     if (winMs >= SLOW_WINDOW_MS) {
       if (winMs / winFrames > SLOW_AVG_MS) {
-        steppedDown = true;
-        pixelRatio = MIN_PIXEL_RATIO;
+        pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - 0.25);
+        steppedDown = pixelRatio <= MIN_PIXEL_RATIO;
         renderer.setPixelRatio(pixelRatio);
         onResize();
       }
@@ -2337,7 +2561,7 @@ export function createWorld(container, hooks) {
       playerPos.x + camOffset.x, camOffset.y, playerPos.z + camOffset.z
     );
     desiredLook.set(
-      playerPos.x + lookAhead.x, 1, playerPos.z + lookAhead.z
+      playerPos.x + lookAhead.x, 1.45, playerPos.z + lookAhead.z - 1.15
     );
     // Talking: blend toward a nearer view that keeps both of them in the upper
     // screen, above the dialogue sheet (aim a little south of their midpoint).

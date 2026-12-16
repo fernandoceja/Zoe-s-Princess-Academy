@@ -5,6 +5,9 @@
 //   NODE_PATH=<folder that contains node_modules/playwright> node starlight-quest/tools/iphone_check.mjs
 // Optional: SHOTS=<dir> saves screenshots of three lands (meadow, frostfall, cove) on High and Low.
 //
+// RENDER_CHECK=low or high runs just the four toy-renderer samples.
+// CHROMIUM_PATH can point to a system browser on software-only CI.
+//
 // It opens the game at iPhone 15 Pro Max size (430x932, touch), with ?fxdebug so it can move Zoe straight to a land.
 // It fails on any console error or page error, on any readPixels / getImageData call from the page
 // (the GPU readback guard), if a quality choice does not take effect, or if Auto never drops to Low on a slow GPU.
@@ -49,6 +52,7 @@ const server = await new Promise((ok) => {
 const base = `http://127.0.0.1:${server.address().port}${PREFIX}starlight-quest/?fxdebug`;
 
 // Land spots: a few steps into each land, on the hub side, so the princess and the scenery are in frame.
+const sampleQuality = process.env.RENDER_CHECK;
 const LANDS = [
   { id: 'meadow', x: 0, z: 22 },
   { id: 'frostfall', x: 22, z: 0 },
@@ -66,7 +70,23 @@ async function openGame(browser, quality, reduced = false) {
     reducedMotion: reduced ? 'reduce' : 'no-preference',
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
   });
-  await context.addInitScript(({ key, value, quality }) => {
+  await context.addInitScript(({ key, value, quality, count }) => {
+    if (count) {
+      // Include shadows, reflections and every post pass, even though Three
+      // resets renderer.info at each render. Only instrument the test browser.
+      let calls = 0;
+      const gl = WebGL2RenderingContext.prototype;
+      for (const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) {
+        const draw = gl[name];
+        gl[name] = function (...args) { calls++; return draw.apply(this,args); };
+      }
+      function sample() {
+        window.frameCalls = calls;
+        calls = 0;
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }
     localStorage.setItem(key, value);
     localStorage.setItem('zsq_tutorial_seen_v1', '1');
     if (quality) localStorage.setItem('zsq_quality_v1', quality);
@@ -84,7 +104,7 @@ async function openGame(browser, quality, reduced = false) {
       if (/webgl/.test(type) && attrs && attrs.preserveDrawingBuffer) window.__preserve = true;
       return gc.call(this, type, attrs);
     };
-  }, { key: KEY, value: fixtureText, quality });
+  }, { key: KEY, value: fixtureText, quality, count: !!sampleQuality });
   const errors = [];
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -106,9 +126,41 @@ async function landShots(page, tag) {
   }
 }
 
-const browser = await chromium.launch();
+async function checkRender(browser, quality) {
+  const { page, errors, context } = await openGame(browser, quality);
+  const limit = quality === 'low' ? 320 : 500;
+  for (const [place,x,z] of [['hub',0,4],['library',0,-15],['pond',3,23],['castle',-11.5,2]]) {
+    const stats = await page.evaluate(async ([x,z]) => {
+      const api = window.__zsqFx;
+      if (!api.teleport(x,z)) throw Error('Zoe missing');
+      for (let i=0; i<6; i++) await new Promise(requestAnimationFrame);
+      let peak = 0;
+      const start = performance.now();
+      for (let i=0; i<8; i++) {
+        await new Promise(requestAnimationFrame);
+        peak = Math.max(peak,window.frameCalls);
+      }
+      const canvas = document.querySelector('canvas');
+      return { peak, fps: (8000/(performance.now()-start)).toFixed(1),
+        pixels:canvas.width*canvas.height, dolls:api.counts().characters, level:api.status().level };
+    },[x,z]);
+    console.log(place, stats);
+    check(stats.level===quality && stats.dolls===11, place+' quality or doll count');
+    check(stats.peak>0 && stats.peak<=limit && stats.pixels<=1250000, place+' render budget');
+    if (SHOTS) await page.screenshot({path:join(SHOTS,quality+'-'+place+'.jpg'),quality:90});
+  }
+  check(await page.evaluate(() => window.__reads===0 && !window.__preserve), 'GPU readback');
+  check(!errors.length,errors.join(' | '));
+  await context.close();
+  notes.push(quality+' renderer');
+}
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath:process.env.CHROMIUM_PATH, args:['--enable-unsafe-swiftshader'] } : {});
 try {
-  if (BASELINE) {
+  if (sampleQuality) {
+    await checkRender(browser,sampleQuality);
+  } else if (BASELINE) {
     const { context, page, errors } = await openGame(browser, null);
     await landShots(page, 'before');
     check(errors.length === 0, `baseline errors: ${errors.slice(0, 3).join(' | ')}`);

@@ -13,11 +13,12 @@
  * No network, no new assets: every effect is procedural.
  */
 import * as THREE from 'three';
+import { finishPaint, finishProp, skyPaint, starDust, MIRROR, pondMirror, toyLens } from './toy.js';
 import { PRESETS, readQuality, writeQuality, effectiveLevel, makeFpsGuard, moodAt } from '../flow/quality.js';
 
 const GLOW_LAYER = 5;
 const OCCLUDER_LAYER = 6; // opaque, depth-writing meshes only: they hide glows in the bloom depth pass
-const EXPOSURE = 0.81;   // ACES pre-scales by 1/0.6, so this keeps the pastels close to the old look
+const EXPOSURE = 0.79;   // ACES pre-scales by 1/0.6, so this keeps the pastels close to the old look
 const GLOW_MAX_R = 1.3; // only small things glow (stars, crowns, gems, sparkles), never a whole ring or wall
 
 const state = {
@@ -80,6 +81,7 @@ function patchRim(mat) {
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
+    finishPaint(mat, sh);
     sh.uniforms.zsqRim = U.rim;
     sh.uniforms.zsqRimColor = U.rimColor;
     sh.fragmentShader = sh.fragmentShader
@@ -89,13 +91,13 @@ function patchRim(mat) {
         '  outgoingLight += zsqRimColor * (zsqF * zsqF * zsqF) * zsqRim; }\n#include <opaque_fragment>');
   };
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-  mat.customProgramCacheKey = () => prevKey() + '|zsqRim';
+  mat.customProgramCacheKey = () => prevKey() + '|zsqRim' + (mat.userData.finish || '');
   mat.needsUpdate = true;
 }
 
 // Water shimmer: soft moving highlights on blue water. allBlue = the whole material is water (the meadow
 // pond); otherwise only vertex colours that read as water/ice on a merged land mesh get it.
-function patchWater(mat, allBlue) {
+function patchWater(mat, allBlue, mirror, mesh) {
   if (!mat || mat.userData.zsqWater || !mat.isMeshStandardMaterial) return;
   mat.userData.zsqWater = true;
   const prev = mat.onBeforeCompile;
@@ -116,6 +118,7 @@ function patchWater(mat, allBlue) {
         // Pale sky at glancing angles, with a narrower moving crest. No reflection buffer.
         '  float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);\n' +
         '  outgoingLight += vec3(0.76, 0.93, 1.0) * (edge * edge * 0.36 + zsqS * zsqS * 0.22) * zsqW * zsqWater; }\n#include <opaque_fragment>');
+    if (mirror) mirror.bind(mesh, sh);
   };
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => prevKey() + '|zsqWater' + (allBlue ? 'A' : 'V');
@@ -180,6 +183,9 @@ function makeBloom(renderer) {
       renderer.getClearColor(clear);
       const prevBg = scene.background;
       const prevMask = camera.layers.mask;
+      const fogFar = scene.fog?.far;
+      // Do not add a second layer of luminous fog around distant markers.
+      if (scene.fog) scene.fog.far = 10000;
       // Points are sized in screen pixels: shrink them to match the quarter-size target.
       for (const m of points) { m.userData.zsqSize = m.size; m.size = m.size / 4; }
       scene.background = null;
@@ -199,6 +205,7 @@ function makeBloom(renderer) {
       render(scene, camera);
       camera.layers.mask = prevMask;
       scene.background = prevBg;
+      if (scene.fog) scene.fog.far = fogFar;
       for (const m of points) m.size = m.userData.zsqSize;
       // Two blur passes (wide then wider).
       quad.material = blur;
@@ -211,7 +218,7 @@ function makeBloom(renderer) {
       }
       // Add the glow onto the finished frame.
       quad.material = comp;
-      comp.uniforms.strength.value = strength;
+      comp.uniforms.strength.value = strength * 0.12;
       renderer.setRenderTarget(prevTarget);
       render(quadScene, cam);
       renderer.autoClear = prevAuto;
@@ -225,8 +232,6 @@ function makeBloom(renderer) {
 // ---------------------------------------------------------------------------------------------------
 // Scene scan: find the characters, big props, glow objects, sky, water and blob shadows.
 // ---------------------------------------------------------------------------------------------------
-const isDressCone = (g) => g && g.type === 'ConeGeometry' && g.parameters &&
-  g.parameters.radius === 0.55 && g.parameters.height === 1.3 && g.parameters.radialSegments === 12;
 const box = new THREE.Box3();
 const vSize = new THREE.Vector3();
 const tmpM = new THREE.Matrix4();
@@ -276,21 +281,18 @@ function makeFx(renderer, scene, camera, render) {
   let player = null;
   let lastChildCount = -1, nextScan = 0;
   let level = null;
-  let bloom = null;
-  let uncappedRatio = null;
+  let bloom = null, lens = null;
+  const mirror = pondMirror();
+  const viewport = new THREE.Vector2();
+  let requestedRatio = renderer.getPixelRatio(), appliedRatio = requestedRatio;
   function limitPixels() {
-    // Low only affects WebGL. Remember any adaptive step the engine takes
-    // while Low is active, and restore that resolution when returning to High.
+    // Remember the engine's adaptive steps across orientation and quality changes.
     const ratio = renderer.getPixelRatio();
-    if (level === 'low') {
-      if (ratio > 1.1) {
-        uncappedRatio = ratio;
-        renderer.setPixelRatio(1.1);
-      }
-    } else if (uncappedRatio !== null) {
-      renderer.setPixelRatio(uncappedRatio);
-      uncappedRatio = null;
-    }
+    if (ratio !== appliedRatio) requestedRatio = ratio;
+    renderer.getSize(viewport);
+    const cap = Math.sqrt(1250000 / Math.max(1, viewport.x * viewport.y));
+    appliedRatio = Math.min(requestedRatio, cap, level === 'low' ? 1.1 : 2);
+    if (ratio !== appliedRatio) renderer.setPixelRatio(appliedRatio);
   }
   let guard = makeFpsGuard();
 
@@ -301,9 +303,10 @@ function makeFx(renderer, scene, camera, render) {
   function scanObject(o) {
     if (seen.has(o)) return;
     seen.add(o);
+    if (o.userData.reflect || o.isLight) o.layers.enable(MIRROR);
     if (o.isHemisphereLight && !hemi) { hemi = o; o.layers.enable(GLOW_LAYER); return; }
     if (o.isDirectionalLight && !sun) { sun = o; o.layers.enable(GLOW_LAYER); return; }
-    if (o.isGroup && o.children.some((c) => c.isMesh && isDressCone(c.geometry))) {
+    if (o.isGroup && o.userData.doll) {
       const isPlayer = !o.children.some((c) => c.userData && c.userData.npcId);
       const entry = { group: o, base: o.scale.y, phase: characters.length * 1.37, player: isPlayer, restT: 0, last: o.position.clone() };
       characters.push(entry);
@@ -311,6 +314,7 @@ function makeFx(renderer, scene, camera, render) {
       o.traverse((c) => {
         if (!c.isMesh) return;
         seen.add(c);
+        c.layers.enable(MIRROR);
         if (opaque(c.material)) c.layers.enable(OCCLUDER_LAYER);
         c.castShadow = true;
         c.receiveShadow = true;
@@ -324,6 +328,7 @@ function makeFx(renderer, scene, camera, render) {
       // Sparkle sets glow; falling snow (it carries its drift centre) does not, or Frostfall would turn to haze.
       if (m && m.isPointsMaterial && !(o.userData && o.userData.center)) {
         o.layers.enable(GLOW_LAYER);
+        if (o.userData.fireflies) starDust(m, U.time);
         points.add(m);
         // Celebration bursts dispose their unique material after three seconds.
         m.addEventListener('dispose', forgetPoints);
@@ -339,7 +344,7 @@ function makeFx(renderer, scene, camera, render) {
     if (!m || Array.isArray(m)) return;
     if (opaque(m)) o.layers.enable(OCCLUDER_LAYER);
     // Sky dome (vertex-coloured back-side sphere).
-    if (!sky && m.isMeshBasicMaterial && m.side === THREE.BackSide && m.vertexColors && o.geometry.type === 'SphereGeometry') { sky = o; return; }
+    if (!sky && m.isMeshBasicMaterial && m.side === THREE.BackSide && m.vertexColors && o.geometry.type === 'SphereGeometry') { sky = o; o.layers.enable(MIRROR); skyPaint(m, U.time); return; }
     if (m.isMeshBasicMaterial) {
       // The soft blob under each character: lighter once real shadows are on.
       if (m.transparent && !m.depthWrite && m.color && m.color.getHex() === 0x1a1030) { blobs.add(m); if (m.userData.zsqOpacity == null) m.userData.zsqOpacity = m.opacity; return; }
@@ -348,7 +353,7 @@ function makeFx(renderer, scene, camera, render) {
       if ((m.blending === THREE.AdditiveBlending || (warm && !(m.transparent && m.opacity < 0.9) && o.geometry.type === 'ShapeGeometry')) && small(o)) o.layers.enable(GLOW_LAYER);
       return;
     }
-    if (isGlowMaterial(m) && small(o)) o.layers.enable(GLOW_LAYER);
+    if (!o.userData.windowPane && isGlowMaterial(m) && small(o)) o.layers.enable(GLOW_LAYER);
     if (m.transparent && m.opacity < 0.95) return;
     shadowMats.add(m);
     o.receiveShadow = true;
@@ -364,8 +369,9 @@ function makeFx(renderer, scene, camera, render) {
       if (vSize.y >= 1.2) o.castShadow = true;
     }
     if (m.isMeshStandardMaterial) {
+      finishProp(m, U.time);
       if (m.vertexColors) patchWater(m, false);
-      else if (m.color && m.color.getHex() === 0x8fd4f5 && o.geometry.type === 'CircleGeometry') patchWater(m, true);
+      else if (o.userData.mirror) patchWater(m, true, mirror, o);
     }
   }
 
@@ -391,16 +397,18 @@ function makeFx(renderer, scene, camera, render) {
       }
     }
     blobs.forEach((m) => { m.opacity = p.shadows ? m.userData.zsqOpacity * 0.6 : m.userData.zsqOpacity; });
-    U.rim.value = p.rim * 1.45;
+    U.rim.value = p.rim * 1.06;
     if (shadowsChanged) shadowMats.forEach((m) => { m.needsUpdate = true; });
     if (!p.bloom && bloom) { bloom.dispose(); bloom = null; }
     if (p.bloom && !bloom) bloom = makeBloom(renderer);
+    if (!p.bloom && lens) { lens.dispose(); lens = null; }
+    if (p.bloom && !lens && renderer.capabilities.isWebGL2) lens = toyLens(renderer);
   }
 
   function setupLights() {
-    if (hemi) { hemi.color.set(0xeef0ff); hemi.groundColor.set(0xc9d9a8); hemi.intensity = 1.0; }
+    if (hemi) { hemi.color.set(0xeef0ff); hemi.groundColor.set(0xc9d9a8); hemi.intensity = 1.06; }
     if (sun) {
-      sun.color.set(0xffdcae); sun.intensity = 1.9;
+      sun.color.set(0xffdcae); sun.intensity = 2.38;
       const sc = sun.shadow.camera;
       sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 80;
       sc.updateProjectionMatrix();
@@ -422,7 +430,7 @@ function makeFx(renderer, scene, camera, render) {
   const dusk = 1 - Math.max(0, Math.cos((hour - 13) * Math.PI / 12));
   const sunset = new THREE.Color(0xffac86);
   const twilight = new THREE.Color(0x6254bb);
-  const keyLight = new THREE.Color(0xfff3db).lerp(sunset, dusk * 0.44);
+  const keyLight = new THREE.Color(0xffdfb3).lerp(sunset, dusk * 0.44);
   let lastX, lastZ;
   function updateMood(dt) {
     const px = player ? player.group.position.x : 0, pz = player ? player.group.position.z : 0;
@@ -441,8 +449,8 @@ function makeFx(renderer, scene, camera, render) {
     if (scene.fog) {
       // Portrait pulls the camera back. Start the haze beyond the conversation.
       scene.fog.color.copy(mood.fog);
-      scene.fog.near = camera.position.y * 1.3 + 2;
-      scene.fog.far = scene.fog.near + 36;
+      scene.fog.near = camera.position.y * 1.55 + 3;
+      scene.fog.far = scene.fog.near + 27;
     }
     if (scene.background && scene.background.isColor) scene.background.copy(mood.fog);
     if (hemi) {
@@ -517,9 +525,12 @@ function makeFx(renderer, scene, camera, render) {
       smPos.lerp(camPos, k); smQuat.slerp(camQuat, k);
     }
     camera.position.copy(smPos); camera.quaternion.copy(smQuat);
+    mirror.update(renderer, render, scene, camera, sky, !!lens);
+    if (lens) lens.begin(camera, player?.group);
   }
 
   function after(now) {
+    if (lens) lens.finish(render);
     const p = PRESETS[level];
     if (p.bloom && bloom) bloom.run(render, scene, camera, points, p.bloomStrength);
     // Hand the camera back to the world unchanged (its matrixWorld keeps the drawn view, so taps match the screen).
@@ -545,10 +556,12 @@ function makeFx(renderer, scene, camera, render) {
     get player() { return player; },
     get counts() { return { characters: characters.length, glowPoints: points.size }; },
     restore() {
-      if (uncappedRatio !== null) renderer.setPixelRatio(uncappedRatio);
+      if (appliedRatio !== requestedRatio) renderer.setPixelRatio(requestedRatio);
       points.forEach((m) => m.removeEventListener('dispose', forgetPoints));
       renderer.toneMapping = original.toneMapping; renderer.toneMappingExposure = original.exposure;
       if (bloom) bloom.dispose();
+      if (lens) lens.dispose();
+      mirror.dispose();
     },
   };
 }
@@ -572,6 +585,10 @@ export function installWorldFx() {
     wrapped.add(renderer);
     const orig = renderer.render;
     let busy = false;
+    const frame = { renderer, scene:null, camera:null, player:null, now:0 };
+    function invoke(h) {
+      try { h(frame); } catch (e) { /* a hook must not break the frame */ }
+    }
     renderer.render = function zsqRender(scene, camera) {
       if (busy || !scene || !scene.isScene || !camera || !camera.isPerspectiveCamera || renderer.getRenderTarget()) {
         return orig.call(renderer, scene, camera);
@@ -586,8 +603,9 @@ export function installWorldFx() {
         }
         const now = performance.now();
         if (frameHooks.size) {
-          const arg = { scene, camera, renderer, player: fx.player ? fx.player.group : null, now };
-          frameHooks.forEach((h) => { try { h(arg); } catch (e) { /* a hook must not break the frame */ } });
+          frame.scene = scene; frame.camera = camera; frame.now = now;
+          frame.player = fx.player ? fx.player.group : null;
+          frameHooks.forEach(invoke);
         }
         fx.before(now);
         orig.call(renderer, scene, camera);

@@ -18,10 +18,26 @@ function gildPlaza(scene) {
   c.translate(256, 256);
   const wash = c.createRadialGradient(0, 0, 70, 0, 0, 256);
   wash.addColorStop(0, '#fff5d6');
-  wash.addColorStop(0.7, '#f7deec');
-  wash.addColorStop(1, '#c3b4ed');
+  wash.addColorStop(0.7, '#ebbdde');
+  wash.addColorStop(1, '#9370c3');
   c.fillStyle = wash;
   c.fillRect(-256, -256, 512, 512);
+  // Cut a ring of enamel tiles and paint opposing lips for a recessed grout.
+  for (let j=0; j<32; j++) {
+    c.rotate(Math.PI/16);
+    c.fillStyle = j%2 ? '#fff3e633' : '#83467226';
+    c.beginPath();
+    c.arc(0,0,210,-Math.PI/32,Math.PI/32);
+    c.arc(0,0,116,Math.PI/32,-Math.PI/32,true);
+    c.closePath(); c.fill();
+    c.strokeStyle='#692b6266'; c.lineWidth=1.5; c.stroke();
+    c.strokeStyle='#ffffdbbd'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(116,-10); c.lineTo(208,-19); c.stroke();
+  }
+  for (const r of [101, 177, 248]) {
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2);
+    c.strokeStyle='#95508788'; c.lineWidth=2; c.stroke();
+  }
   for (const r of [109, 116, 210, 217, 244]) {
     c.lineWidth = r === 217 ? 6 : 3;
     c.strokeStyle = r === 217 ? '#d29a58' : '#fff9df';
@@ -38,6 +54,7 @@ function gildPlaza(scene) {
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  plaza.material.userData.finish = 'ceramic';
   plaza.material.map = texture;
   plaza.material.needsUpdate = true;
 }

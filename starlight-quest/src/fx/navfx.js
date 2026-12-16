@@ -53,8 +53,18 @@ function makeGuide(scene) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    map: dotTexture(), size: 1.05, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    size: 1.24, sizeAttenuation: true, vertexColors: true, transparent: true, depthWrite: false,
   }));
+  // A dark plum keyline stays visible on both sunlit stone and snow.
+  points.material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      vec2 q = abs(gl_PointCoord-.5);
+      float star = sqrt(q.x)+sqrt(q.y);
+      float power = max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));
+      diffuseColor.a *= smoothstep(.0,.22,power)*(1.-smoothstep(.71,.79,star));
+      outgoingLight = mix(outgoingLight*2.+.35,vec3(.22,.045,.2),smoothstep(.54,.68,star));
+      #include <opaque_fragment>`);
+  };
   points.frustumCulled = false; points.visible = false; points.raycast = () => {};
   points.name = 'zsq-guide-trail';
   scene.add(points);
