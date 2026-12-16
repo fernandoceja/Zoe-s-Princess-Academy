@@ -62,6 +62,7 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
     return () => window.removeEventListener('resize', checkScroll);
   }, []);
   const has = (id: string) => unlockedMilestones.includes(id);
+  const next = WARDROBE_CATS.find(item => !has(item.milestone));
   const cat = (id: string) => WARDROBE_CATS.find((c: any) => c.id === id)!;
   const say = (text: string) => Narrator.speakText(text, { pitch: 1.15, rate: 0.95 });
 
@@ -117,7 +118,14 @@ export const WardrobeModal: React.FC<WardrobeModalProps> = ({
         </div>
 
         <div role="status" className="shrink-0 min-h-7 text-center font-bold text-purple-900">
-          <p key={hint.count} className="shake-card">{hint.text}</p>
+          {hint.text ? <p key={hint.count} className="shake-card">{hint.text}</p> : next && (
+            <div className="flex items-center justify-center gap-2">
+              ⭐ {stars} / {next.stars}
+              <progress className="w-24 accent-amber-500" aria-label={next.title}
+                value={Math.min(stars, next.stars)} max={next.stars} />
+              <span aria-hidden="true">→ {next.emoji}</span>
+            </div>
+          )}
         </div>
         {/* Categories */}
         <div ref={list} onScroll={checkScroll} className="zsq-categories flex flex-col gap-4 min-h-0 max-h-[54dvh] overflow-y-auto overscroll-contain pr-1">
