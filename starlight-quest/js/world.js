@@ -238,6 +238,67 @@ function buildPrincess(opts, tagId) {
   return { group, hitMeshes, dressMat, tiaraGemMat };
 }
 
+// Two tileable washes for the existing meshes. No extra geometry or render pass.
+// Use a private seed so painting never changes the game's random sequence.
+function paintGround(paving) {
+  const random = mulberry32(37);
+  const tile = makeCanvasSprite(c => {
+    c.fillStyle = paving ? '#c8a789' : '#ffffed';
+    c.fillRect(0, 0, 256, 256);
+    if (paving) {
+      // Staggered sandstone, catching light along the upper lip.
+      c.lineJoin = 'round';
+      c.lineWidth = 10;
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 4; col++) {
+          const x = col * 64 + (row % 2) * 32 + 6, y = row * 32 + 6;
+          const tint = ['#fff5ee', '#ffedd8', '#fffbf3', '#f7eee9'][Math.floor(random() * 4)];
+          for (const left of [x, x - 256]) {
+            c.strokeStyle = '#fffef8';
+            c.strokeRect(left, y, 52, 18);
+            c.fillStyle = c.strokeStyle = tint;
+            c.strokeRect(left, y + 3, 52, 17);
+            c.fillRect(left, y + 3, 52, 17);
+          }
+        }
+      }
+    } else {
+      // Wrap soft pools of shade over the tile edges.
+      for (let i = 0; i < 18; i++) {
+        const x = random() * 256, y = random() * 256, r = 20 + random() * 46;
+        for (const u of [x, x < 128 ? x + 256 : x - 256]) {
+          for (const v of [y, y < 128 ? y + 256 : y - 256]) {
+            const shade = c.createRadialGradient(u, v, 0, u, v, r);
+            shade.addColorStop(0, '#578caa46');
+            shade.addColorStop(1, '#578caa00');
+            c.fillStyle = shade;
+            c.fillRect(u - r, v - r, r * 2, r * 2);
+          }
+        }
+      }
+      for (let i = 0; i < 110; i++) {
+        const x = 6 + random() * 244, y = 6 + random() * 244;
+        const lean = random() * 1.3 - 0.65;
+        c.fillStyle = i % 4 ? '#45837544' : '#fff5a8';
+        c.beginPath();
+        c.ellipse(x, y, 1.3, 3.6, lean - 0.7, 0, Math.PI * 2);
+        c.moveTo(x + 3, y);
+        c.ellipse(x + 3, y, 1, 2.7, lean + 0.6, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }, 256);
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+  return tile;
+}
+
+function tiled(geo, across, along = across) {
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * across, uv.getY(i) * along);
+  return geo;
+}
+
+
 // ---------------------------------------------------------------------------
 // createWorld
 // ---------------------------------------------------------------------------
@@ -318,10 +379,12 @@ export function createWorld(container, hooks) {
   const goldMat = M('gold', () => new THREE.MeshStandardMaterial({ color: GOLD, roughness: 0.35, metalness: 0, emissive: 0x7a5a14, emissiveIntensity: 0.9 }));
 
   // --- Ground: big soft disc, reaches past the fog so the far edge fades into the sky ---
+  const meadow = paintGround(false);
   const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(190, 64), // past the fog even from the outer ring (player up to r=60, view ~90 beyond)
+    tiled(new THREE.CircleGeometry(190, 64), 25), // past the fog even from the outer ring (player up to r=60, view ~90 beyond)
     pastel(0xb3e29c)
   );
+  ground.material.map = meadow;
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
@@ -334,6 +397,7 @@ export function createWorld(container, hooks) {
     scene.add(p);
   });
   const patchMatLight = pastel(0xc9eeb0);
+  patchMat.map = patchMatLight.map = meadow;
   [[-22, -2], [22, 8], [-4, 22], [6, -24]].forEach(([x, z]) => {
     const p = new THREE.Mesh(patchGeo, patchMatLight);
     // Slightly below the deeper patches so overlaps don't z-fight
@@ -351,8 +415,9 @@ export function createWorld(container, hooks) {
   scene.add(ring);
 
   // Paths: 4 straight ribbons from plaza edge outward to each land
-  const pathGeo = new THREE.PlaneGeometry(4.4, 16);
-  const pathMat = pastel(0xf2deb6);
+  const pathGeo = tiled(new THREE.PlaneGeometry(4.4, 16), 1, 4);
+  const pathMat = pastel(0xffebcc);
+  pathMat.map = paintGround(true);
   Object.values(LANDS).forEach((land) => {
     const dir = new THREE.Vector3(Math.cos(land.angle), 0, Math.sin(land.angle));
     const p = new THREE.Mesh(pathGeo, pathMat);
@@ -462,12 +527,24 @@ export function createWorld(container, hooks) {
   const landPads = {};
 
   // Soft tinted disc under each land
+  // Feather the edges of the four clearings with a shared painted border.
+  const border = makeCanvasSprite(c => {
+    const wash = c.createRadialGradient(64, 64, 25, 64, 64, 64);
+    wash.addColorStop(0, '#ffffff');
+    wash.addColorStop(0.72, '#f9ecfa');
+    wash.addColorStop(0.9, '#e1d1e9');
+    wash.addColorStop(0.94, '#fff6cf');
+    wash.addColorStop(1, '#cdbfdf');
+    c.fillStyle = wash;
+    c.fillRect(0, 0, 128, 128);
+  }, 128);
   const landTint = { library: 0xeadfff, frostfall: 0xf0f7ff, meadow: 0xd3f0b2, village: 0xffe8c6 };
   Object.entries(LANDS).forEach(([id, land]) => {
     const cx = Math.cos(land.angle) * LAND_DIST;
     const cz = Math.sin(land.angle) * LAND_DIST;
     landCenters[id] = new THREE.Vector3(cx, 0, cz);
     const discMat = pastel(landTint[id]);
+    discMat.map = border;
     discMat.emissive.set(landTint[id]); discMat.emissiveIntensity = 0.15; // soft self-glow so tints read in shade
     const disc = new THREE.Mesh(new THREE.CircleGeometry(10.5, 36), discMat);
     disc.rotation.x = -Math.PI / 2; disc.position.set(cx, 0.015, cz);
@@ -956,7 +1033,7 @@ export function createWorld(container, hooks) {
   {
     const dummy = new THREE.Object3D();
     // Path ribbons: one unit plane stretched per segment (trunks leave the plaza between two inner lands)
-    const ribbons = new THREE.InstancedMesh(G('ringPathPlane', () => new THREE.PlaneGeometry(1, 1)), pathMat, NEW_PATHS.length);
+    const ribbons = new THREE.InstancedMesh(G('ringPathPlane', () => tiled(new THREE.PlaneGeometry(1, 1), 1, 4)), pathMat, NEW_PATHS.length);
     NEW_PATHS.forEach((sg, i) => {
       const dx = sg.to.x - sg.from.x, dz = sg.to.z - sg.from.z;
       const len = Math.hypot(dx, dz);
@@ -1270,8 +1347,10 @@ export function createWorld(container, hooks) {
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const glow = new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3);
+    moteGeo.setAttribute('color', glow);
     motePoints = new THREE.Points(moteGeo, new THREE.PointsMaterial({
-      color: 0xfff1b8, size: 0.35, transparent: true, opacity: 0.8,
+      vertexColors: true, size: 0.5, transparent: true, opacity: 0.8,
       map: makeCanvasSprite((ctx, s) => {
         const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
         g.addColorStop(0, 'rgba(255,255,255,1)');
@@ -2150,6 +2229,8 @@ export function createWorld(container, hooks) {
   // --- Main loop ----------------------------------------------------------------
   const clock = new THREE.Clock();
   const tmpMove = new THREE.Vector2();
+  const targetVel = new THREE.Vector3(), desiredCam = new THREE.Vector3();
+  const desiredLook = new THREE.Vector3(), talkCam = new THREE.Vector3();
   let rafId = 0;
   let padPollTimer = 0;
   let disposed = false;
@@ -2194,9 +2275,7 @@ export function createWorld(container, hooks) {
     tmpMove.set(iv.x, iv.z);
     if (tmpMove.lengthSq() > 1) tmpMove.normalize();
     const moving = inputEnabled && tmpMove.lengthSq() > 0.0004;
-    const targetVel = moving
-      ? new THREE.Vector3(tmpMove.x, 0, tmpMove.y).multiplyScalar(PLAYER_SPEED)
-      : new THREE.Vector3();
+    targetVel.set(tmpMove.x, 0, tmpMove.y).multiplyScalar(moving ? PLAYER_SPEED : 0);
     // A sustained outward push eases back into the scenery once. Release
     // or steer away to regain control immediately, without repeated bouncing.
     if (!moving || targetVel.dot(edgeDirection) < targetVel.length() * 0.9) {
@@ -2206,7 +2285,7 @@ export function createWorld(container, hooks) {
       targetVel.copy(edgeDirection).multiplyScalar(-5 * turnBack / 0.8);
       turnBack = Math.max(0, turnBack - dt);
     }
-    playerVel.lerp(targetVel, 1 - Math.pow(0.0001, dt)); // smooth accel/decel
+    playerVel.lerp(targetVel, 1 - Math.exp(-(moving ? 13 : 20) * dt)); // ease in, brake sooner at a friend
 
     playerPos.x += playerVel.x * dt;
     playerPos.z += playerVel.z * dt;
@@ -2240,24 +2319,24 @@ export function createWorld(container, hooks) {
     const speed = playerVel.length();
     if (speed > 0.6) {
       playerAngle = Math.atan2(playerVel.x, playerVel.z);
-      walkPhase += dt * 11;
+      walkPhase += dt * (5 + 6 * speed / PLAYER_SPEED);
     }
     // Ease the turn (frame-rate independent), always the short way round
     if (focusNpc) {
       playerAngle = Math.atan2(focusNpc.group.position.x - playerPos.x, focusNpc.group.position.z - playerPos.z);
     }
     player.rotation.y += angleDelta(player.rotation.y, playerAngle) * (1 - Math.exp(-12 * dt));
-    player.position.y = speed > 0.6 ? Math.abs(Math.sin(walkPhase)) * 0.09 : 0;
+    player.position.y = calmMotion ? 0 : Math.abs(Math.sin(walkPhase)) * 0.09 * Math.min(1, speed / 3);
     playerShadow.position.set(playerPos.x, 0.05, playerPos.z);
     sparkleTrail(dt, speed);
     buddyUpdate(dt, t);
 
     // ---- Camera: smooth top-down follow with slight look-ahead ----
     lookAhead.set(playerVel.x * 0.35, 0, playerVel.z * 0.35);
-    const desiredCam = new THREE.Vector3(
+    desiredCam.set(
       playerPos.x + camOffset.x, camOffset.y, playerPos.z + camOffset.z
     );
-    const desiredLook = new THREE.Vector3(
+    desiredLook.set(
       playerPos.x + lookAhead.x, 1, playerPos.z + lookAhead.z
     );
     // Talking: blend toward a nearer view that keeps both of them in the upper
@@ -2275,7 +2354,7 @@ export function createWorld(container, hooks) {
       const m = focusNpc ? focusMid : lastFocusMid;
       if (focusNpc) lastFocusMid.copy(focusMid);
       desiredLook.lerp(m, e);
-      desiredCam.lerp(new THREE.Vector3(m.x + camOffset.x * FOCUS_ZOOM, camOffset.y * FOCUS_ZOOM, m.z + camOffset.z * FOCUS_ZOOM), e);
+      desiredCam.lerp(talkCam.set(m.x + camOffset.x * FOCUS_ZOOM, camOffset.y * FOCUS_ZOOM, m.z + camOffset.z * FOCUS_ZOOM), e);
     }
     if (camSnap) {
       camSnap = false;
@@ -2359,16 +2438,19 @@ export function createWorld(container, hooks) {
 
     // ---- Starlight motes drift ----
     if (motePoints) {
-      const p = motePoints.geometry.attributes.position;
+      const { position: p, color } = motePoints.geometry.attributes;
       for (let i = 0; i < p.count; i++) {
         let x = p.getX(i) + Math.sin(t * 0.3 + i) * dt * 0.35;
         let z = p.getZ(i) + Math.cos(t * 0.25 + i * 1.7) * dt * 0.35;
         const y = 0.8 + ((p.getY(i) - 0.8 + dt * 0.18) % 5);
         if (x < -18) x = 18; else if (x > 18) x = -18;
         if (z < -18) z = 18; else if (z > 18) z = -18;
+        // Fade at the vertical wrap. Each little light breathes on its own beat.
+        const a = Math.min(1, y - 0.8, 5.8 - y) * (0.68 + 0.32 * Math.sin(t * 1.8 + i * 2.4));
+        color.setXYZ(i, a, a * 0.82, a * 0.42);
         p.setXYZ(i, x, y, z);
       }
-      p.needsUpdate = true;
+      color.needsUpdate = p.needsUpdate = true;
     }
 
     // ---- Butterflies ----
