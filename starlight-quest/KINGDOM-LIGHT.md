@@ -25,13 +25,13 @@ Target steady exploration at 30 fps or better (33 ms per frame) in iPhone Safari
 | Under 1 MiB added GPU texture data | About 768 KiB RGBA8 including mipmaps for two 256² tiles and one 128² border, excluding driver overhead and CPU canvases |
 | Under 6 KB added gzip JS + CSS | 711,613 → 712,664 bytes (+1,051). Raw 1,805,584 → 1,807,629 bytes |
 
-All 75 local scripts passed, including 354 clipvoice assertions. Run each `tests/*_check.mjs` and `tests/soundscape.mjs` with Node. Production assembly via `node tools/assemble-site.mjs` passed with Vite's large-chunk warning. A first smoke run exposed a camera vector declaration error missed by static tests. Fixed and reran the build, suite and browser check. No page errors or GPU readbacks in the four final samples. For another comparison, load the save-v1 fixture in the built game with `?fxdebug`, select Low, and sample `__zsqFx.drawCalls()` after teleporting to (0,4), (0,-15), (3,23) and (16,39). Moving objects can shift a snapshot by a draw.
+All 75 local scripts passed, including 354 clipvoice assertions. Run each `tests/*_check.mjs` and `tests/soundscape.mjs` with Node. Production assembly via `node tools/assemble-site.mjs` passed with Vite's large-chunk warning. A first smoke run exposed a camera vector declaration error missed by static tests. Fixed and reran the build, suite and browser check. No page errors or GPU readbacks in the four final samples. A separate High run with Reduce Motion confirmed 8 of 10 stars on the wardrobe meter and opened Belle’s first question at 1 of 5. For another comparison, load the save-v1 fixture in the built game with `?fxdebug`, select Low, and sample `__zsqFx.drawCalls()` after teleporting to (0,4), (0,-15), (3,23) and (16,39). Moving objects can shift a snapshot by a draw.
 
 ## Fernando's phone check · 105 seconds
 
 Use the draft preview in Safari. Preview saves are separate from live progress.
 
 - **0–20 s** Start with sound low. Walk toward the princess along the sparkle trail, turn sharply, then lift your thumb. Check that Zoe stops close by without a camera jerk.
-- **20–40 s** Look for clear gems against the pavers and soft haze behind the trees. Fly to the flower meadow and walk past the pond. Watch for stutter or flickering. Listen for the land change.
+- **20–40 s** Look for clear gems against the pavers and soft haze behind the trees. Fly to the flower meadow and walk past the pond. Watch for stutter or flickering. Listen for the land change. Tap the HUD speaker to mute, check silence, then unmute.
 - **40–75 s** Talk to the princess. Check that her voice is clear over the music. Try a wrong answer, tap the outlined speaker after the hint, then answer correctly. Check the celebration and round count.
-- **75–105 s** Pause, open Wardrobe and check the next goal if any items are locked. Tap one for a clue. Return, mute, resume and replay. Confirm silence and the same round. Leave the PR in draft until the phone check passes.
+- **75–105 s** Pause, open Wardrobe and check the next goal if any items are locked. Tap one for a clue. Return, resume and replay. Confirm the same round. Leave the PR in draft until the phone check passes.
