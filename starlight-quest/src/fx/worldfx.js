@@ -113,7 +113,9 @@ function patchWater(mat, allBlue) {
         '{ float zsqW = ' + mask + ';\n' +
         '  float zsqS = sin(zsqXZ.x * 1.7 + zsqTime * 1.3) * sin(zsqXZ.y * 1.35 - zsqTime * 1.05);\n' +
         '  zsqS = smoothstep(0.55, 1.0, zsqS);\n' +
-        '  outgoingLight += vec3(0.85, 0.95, 1.0) * zsqS * 0.11 * zsqW * zsqWater; }\n#include <opaque_fragment>');
+        // Pale sky at glancing angles, with a narrower moving crest. No reflection buffer.
+        '  float edge = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);\n' +
+        '  outgoingLight += vec3(0.76, 0.93, 1.0) * (edge * edge * 0.36 + zsqS * zsqS * 0.22) * zsqW * zsqWater; }\n#include <opaque_fragment>');
   };
   const prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
   mat.customProgramCacheKey = () => prevKey() + '|zsqWater' + (allBlue ? 'A' : 'V');
@@ -436,11 +438,16 @@ function makeFx(renderer, scene, camera, render) {
     const k = moodReady ? 1 - Math.exp(-1.6 * dt) : 1;
     moodReady = true;
     mood.horizon.lerp(goal.horizon, k); mood.zenith.lerp(goal.zenith, k); mood.fog.lerp(goal.fog, k);
-    if (scene.fog) { scene.fog.color.copy(mood.fog); scene.fog.near = 42; scene.fog.far = 100; }
+    if (scene.fog) {
+      // Portrait pulls the camera back. Start the haze beyond the conversation.
+      scene.fog.color.copy(mood.fog);
+      scene.fog.near = camera.position.y * 1.3 + 2;
+      scene.fog.far = scene.fog.near + 36;
+    }
     if (scene.background && scene.background.isColor) scene.background.copy(mood.fog);
     if (hemi) {
-      hemi.color.copy(tmpC.set(0xfffaff).lerp(mood.zenith, 0.48));
-      hemi.groundColor.copy(mood.horizon).multiplyScalar(0.76);
+      hemi.color.copy(tmpC.set(0xfffaff).lerp(mood.zenith, 0.6));
+      hemi.groundColor.copy(mood.horizon).multiplyScalar(0.65);
     }
     if (sun) sun.color.copy(keyLight).lerp(mood.horizon, 0.32);
     U.rimColor.value.copy(mood.horizon).lerp(tmpC.set(0xffefd0), 0.45);
@@ -506,7 +513,7 @@ function makeFx(renderer, scene, camera, render) {
     if (still || !smReady || smPos.distanceTo(camPos) > 6) { smPos.copy(camPos); smQuat.copy(camQuat); smReady = true; }
     else {
       // The engine already eases the follow. Keep this second pass short on turns.
-      const k = 1 - Math.exp(-16 * dt);
+      const k = 1 - Math.exp(-24 * dt);
       smPos.lerp(camPos, k); smQuat.slerp(camQuat, k);
     }
     camera.position.copy(smPos); camera.quaternion.copy(smQuat);

@@ -25,7 +25,7 @@
     "js/tally.js": "6c477a3886a15447f3ccefd7ca6b86978bd57a8a2ae954445588ac1ed6e5246b",
     "js/treasures.js": "a5b705c1b1fd3af145fe83be113f87cd76f87939bffc41cfda58c29060e0d623",
     "js/ui.js": "c90dd984d0c4a5811e3baf5f2ea5cab1ee3ca8babd9233ff25c57b4a624de86c",
-    "js/world.js": "ccbfc10cdfbcc9e95b3824a691fd2c13e75d6bacd72016e65738ec4942e66bf8",
+    "js/world.js": "ed0cf4a98d3632e116e04e4ec60885d3b5e0e0ea1a454136eee69d75b1e43489",
     "js/worldmap.js": "61597bb349e99a02ba47933e177139ba53a4edb6d04f67d5cde0f1e02e0626d1",
     "tests/aistudio_check.mjs": "09b2dd7618267036a6f92b5170b1a19b857ed39a9720eec3f92182c44532aeef",
     "tests/ambience_check.mjs": "0e2eb94f2649be847293a52c6dbde27d8f0d1c6303bf73a0d010a10625f77fc3",

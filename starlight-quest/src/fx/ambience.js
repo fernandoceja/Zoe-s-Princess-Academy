@@ -120,6 +120,17 @@ function score(id, phase, now, lite) {
       env.gain.exponentialRampToValueAtTime(0.0001, t + 1.85);
       note.connect(env).connect(master);
       note.start(t); note.stop(t + 1.86);
+      // A quiet lower octave on the opening note of each two-bar phrase.
+      // Same ducking and mute path as the melody. Leave questions and Lite alone.
+      if (!lite && phase === 'roam' && beat % 6 === 0) {
+        const low = ctx.createOscillator(), gain = ctx.createGain();
+        low.frequency.value = scale[degree] / 4;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.055, t + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+        low.connect(gain).connect(master);
+        low.start(t); low.stop(t + 2.51);
+      }
     }
     beat = (beat + 1) % tune.length;
     nextBeat += phase === 'celebrate' ? 0.42 : 0.68;

@@ -414,20 +414,20 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               </span>
             </div>
           </div>
-          {/* 5 Progress Dots */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {Array.from({ length: progress.total }, (_, i) => (
-              <span
-                key={i}
-                className={`w-3.5 h-3.5 rounded-full transition-all ${
-                  i < progress.current - 1
-                    ? 'bg-amber-400 scale-100'
-                    : i === progress.current - 1
-                    ? 'bg-amber-500 ring-2 ring-amber-300 scale-125'
-                    : 'bg-slate-200'
-                }`}
-              />
-            ))}
+          {/* Keep the count readable on narrow screens, even for longer quests. */}
+          <div className="flex items-center gap-1 shrink-0 text-amber-900 font-bold">
+            <span>{progress.current} / {progress.total}</span>
+            <span className="hidden sm:flex gap-1" aria-hidden="true">
+              {Array.from({ length: progress.total }, (_, i) => {
+                const current = i === progress.current - 1;
+                const done = i < progress.current - 1 || (current && locked);
+                return (
+                  <span key={i} className={done ? 'text-amber-600' : current ? 'text-ink' : 'text-slate-300'}>
+                    {done ? '★' : current ? '●' : '○'}
+                  </span>
+                );
+              })}
+            </span>
           </div>
         </div>
         {/* Question Prompt */}
@@ -439,6 +439,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           </p>
           <button
             onClick={replay}
+            style={feedback && !locked ? { boxShadow: '0 0 0 4px #8055b9' } : undefined}
             className="w-[60px] h-[60px] rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 flex items-center justify-center text-2xl shrink-0 active:scale-95 shadow-xs"
             aria-label="Hear that again"
             title="Listen again"
