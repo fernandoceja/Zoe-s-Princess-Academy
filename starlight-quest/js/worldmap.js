@@ -238,37 +238,45 @@ export function kingdomLands(search) {
 
 // --- geometry helpers ---
 const _d = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-// Only the plaza, decorated lands and paths are walkable. Project a step
-// outside their union to its nearest edge. Return true when we held Zoe back.
-const landCenters = kingdomLands().map(l => l.center);
-const hub = { x: 0, z: 0 };
-export function boundWalk(p, paths) {
-  let distance = Math.hypot(p.x, p.z);
-  let limit = LAND_DIST - LAND_DISC_R + 2;
-  if (distance <= limit) return false;
-  let center = hub;
-  for (const land of landCenters) {
-    const d = _d(p, land);
-    if (d <= LAND_DISC_R) return false;
-    if (d - LAND_DISC_R < distance - limit) {
-      center = land;
-      distance = d;
-      limit = LAND_DISC_R;
-    }
-  }
-  const verge = PATH_WIDTH / 2 + 2;
-  for (const path of paths) {
-    const near = closestOnSegment(p, path.from, path.to);
-    const d = _d(p, near);
-    if (d <= verge) return false;
-    if (d - verge < distance - limit) {
-      center = near;
-      distance = d;
-      limit = verge;
-    }
-  }
-  p.x = center.x + (p.x - center.x) * limit / distance;
-  p.z = center.z + (p.z - center.z) * limit / distance;
+// One continuous meadow, independent of the current quest. The six outer
+// lands sit on the diagonals except in the empty north-west quadrant.
+export function walkRadius(angle) {
+  const diagonal = Math.abs(Math.sin(2 * angle));
+  if (angle < -Math.PI / 2) return 37.5 - 4 * diagonal * diagonal;
+  const u = Math.min(1, diagonal / .68);
+  // Keep the cross-meadow shortcuts between neighbouring outer lands open.
+  const base = 37.5 + 9 * (Math.max(0, Math.sin(angle)) ** 4 + Math.max(0, Math.cos(angle)) ** 4);
+  return base + (WORLD_RADIUS - base) * u * u * (3 - 2 * u);
+}
+
+export function edgeGap(x, z) {
+  return walkRadius(Math.atan2(z, x)) - Math.hypot(x, z);
+}
+
+// Ease only the outward component over the final two seconds of travel.
+// A sideways drag still slides along the flowers. Turning in works immediately.
+export function easeAtEdge(p, v, speed) {
+  const gap = edgeGap(p.x, p.z);
+  if (gap >= speed * 2) return;
+  const x = gap - edgeGap(p.x + .01, p.z);
+  const z = gap - edgeGap(p.x, p.z + .01);
+  const length = Math.hypot(x, z);
+  if (!length) return;
+  const outward = (v.x * x + v.z * z) / length;
+  if (outward <= 0) return;
+  const u = Math.max(0, gap / (speed * 2 * length * 100));
+  const brake = Math.max(0, 1 - u) ** 2 * outward / length;
+  v.x -= x * brake;
+  v.z -= z * brake;
+}
+
+// Final guard for collision push-out or a very long frame.
+export function boundWalk(p) {
+  const r = Math.hypot(p.x, p.z);
+  const limit = walkRadius(Math.atan2(p.z, p.x));
+  if (r <= limit) return false;
+  p.x *= limit / r;
+  p.z *= limit / r;
   return true;
 }
 

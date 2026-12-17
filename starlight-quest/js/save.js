@@ -279,8 +279,11 @@ export const Save = {
   save() {
     try {
       window.localStorage.setItem(KEY, JSON.stringify(this.data));
+      this.writeFailed = false;
     } catch (e) {
-      // Storage full / unavailable — play session continues in memory.
+      // Keep playing in memory, but never silently promise a saved reward.
+      if (!this.writeFailed) this.onWriteError?.();
+      this.writeFailed = true;
     }
     return this.data;
   },

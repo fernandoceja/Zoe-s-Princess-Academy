@@ -19,7 +19,7 @@ import { makeMerger } from './cove.js?v=20261028r3';
 import { buildBayou } from './bayou.js?v=20261028r3';
 import {
   INNER_LAND_ANGLES, LAND_DIST as LAND_DIST_M, WORLD_RADIUS as WORLD_RADIUS_M, OUTER_DIST, PATH_WIDTH,
-  closedSlots, slotPos, boundWalk, pathSegments, distToSegment, isCoveOpen, coveGeometry, COVE, isIsleOpen, isleGeometry, ISLE, openLandIds, isGardenOpen, gardenGeometry, GARDEN, isHarborOpen, harborGeometry, HARBOR, isBayouOpen, bayouGeometry, BAYOU, isGlenOpen, glenGeometry, GLEN,
+  closedSlots, slotPos, walkRadius, easeAtEdge, edgeGap, boundWalk, pathSegments, distToSegment, isCoveOpen, coveGeometry, COVE, isIsleOpen, isleGeometry, ISLE, openLandIds, isGardenOpen, gardenGeometry, GARDEN, isHarborOpen, harborGeometry, HARBOR, isBayouOpen, bayouGeometry, BAYOU, isGlenOpen, glenGeometry, GLEN,
   INNER_PAD_DIST, CASTLE_POS, CASTLE_R, trailRoute, avoidColliders, sampleTrail, progressAlong, trailArrived,
 } from './worldmap.js?v=20261028r3';
 
@@ -28,9 +28,9 @@ import {
 // ---------------------------------------------------------------------------
 
 const GOLD = 0xebd373;
-const WORLD_RADIUS = WORLD_RADIUS_M; // invisible wall radius (60: reaches the outer ring of new-kingdom slots, see worldmap.js)
 const PRINCESS_SCALE = 1.2;       // princesses and Zoe stand a little taller than the scenery props
 const NPC_INTERACT_DIST = 3.5;    // proximity radius for onNearNPC
+const WORLD_RADIUS = WORLD_RADIUS_M;
 const PLAYER_SPEED = 7.5;         // units / second
 
 // Land id -> compass direction (radians on XZ) + world slot.
@@ -488,6 +488,23 @@ export function createWorld(container, hooks) {
 
   // --- Renderer / scene / camera -------------------------------------------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  let renderFailed = false;
+  function renderFailure(error) {
+    if (renderFailed) return;
+    renderFailed = true;
+    console.error('Kingdom display unavailable', error);
+    hooks.onRenderError?.();
+  }
+  renderer.domElement.addEventListener('webglcontextlost', renderFailure);
+  renderer.debug.onShaderError = (gl, program) => renderFailure(gl.getProgramInfoLog(program));
+  function drawWorld() {
+    if (renderFailed) return;
+    try {
+      renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      if (!gl.drawingBufferWidth || !gl.drawingBufferHeight || gl.isContextLost()) renderFailure('Empty drawing buffer');
+    } catch (error) { renderFailure(error); }
+  }
   // Lighter on phones/tablets (cooler device, longer battery): cap at 1.5 on touch or small screens, 2 on desktop.
   const isHandheld = (() => {
     try {
@@ -708,6 +725,37 @@ export function createWorld(container, hooks) {
   castle.position.set(CASTLE_POS.x, 0, CASTLE_POS.z);
   dressCastle(castle, towerPos, goldMat);
   scene.add(castle);
+
+  // A low daisy hedge, one cutout texture and one batch even on Low.
+  const daisy = makeCanvasSprite(c => {
+    c.fillStyle = '#3e995b';
+    c.fillRect(29, 26, 6, 38);
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(32 + side * 12, 52, 16, 7, -side * .65, 0, Math.PI * 2);
+      c.fill();
+    }
+    const disc = (x, y, r) => {
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    };
+    c.fillStyle = '#fff7e2';
+    for (let i = 0; i < 6; i++) disc(32 + 14 * Math.cos(i * Math.PI / 3), 24 + 14 * Math.sin(i * Math.PI / 3), 10);
+    c.fillStyle = '#ffae13';
+    disc(32, 24, 10);
+  });
+  const hedge = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.45, 1.45),
+    new THREE.MeshBasicMaterial({ map: daisy, alphaTest: .42, side: THREE.DoubleSide }), Math.ceil(2 * Math.PI * WORLD_RADIUS / .74));
+  const stem = new THREE.Object3D();
+  stem.rotation.x = -.48;
+  for (let i = 0; i < hedge.count; i++) {
+    const a = (2 * i / hedge.count - 1) * Math.PI;
+    const r = walkRadius(a);
+    stem.position.set(r * Math.cos(a), .62, r * Math.sin(a));
+    stem.scale.setScalar(i % 2 ? .8 : 1);
+    stem.updateMatrix();
+    hedge.setMatrixAt(i, stem.matrix);
+  }
+  scene.add(hedge);
   addCollider(CASTLE_POS.x, CASTLE_POS.z, CASTLE_R);
 
   // --- Lands ----------------------------------------------------------------
@@ -2092,8 +2140,22 @@ export function createWorld(container, hooks) {
   // --- Tap-to-interact (raycast against NPC meshes) --------------------------
   const raycaster = new THREE.Raycaster();
   const pointerNDC = new THREE.Vector2();
+  // Decide on release so dragging across a friend never starts a quest.
+  let tap = null;
   const onPointerDown = (e) => {
+    if (inputEnabled && e.isPrimary && e.button === 0) tap = e;
+  };
+  const checkDrag = (e) => {
+    if (tap && e.pointerId === tap.pointerId && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) >= hooks.dragThreshold)
+      tap = null;
+  };
+  const cancelTap = () => { tap = null; };
+  const onPointerUp = (e) => {
+    checkDrag(e);
+    if (!tap || tap.pointerId !== e.pointerId) return;
+    cancelTap();
     if (!inputEnabled) return;
+    hooks.onTap?.(e.clientX, e.clientY);
     const rect = renderer.domElement.getBoundingClientRect();
     pointerNDC.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -2129,9 +2191,12 @@ export function createWorld(container, hooks) {
       onGateTap(gHits[0].object.userData.gateSlot);
       return;
     }
-    // Taps on empty ground are ignored.
+    hooks.onGroundTap?.();
   };
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  renderer.domElement.addEventListener('pointermove', checkDrag);
+  renderer.domElement.addEventListener('pointerup', onPointerUp);
+  renderer.domElement.addEventListener('pointercancel', cancelTap);
 
   // --- Camera ----------------------------------------------------------------
   const camBase = new THREE.Vector3(0, 9.65, 10.25); // Show faces and the next bend in the path.
@@ -2431,8 +2496,9 @@ export function createWorld(container, hooks) {
 
   // --- Proximity tracking ------------------------------------------------------
   let nearNPC = null;
-  const edgeDirection = new THREE.Vector3();
-  let turnBack = 0;
+  let atFlowers = false;
+  let localLand = null;
+  const residents = Object.values(npcs);
 
   // --- Resize ------------------------------------------------------------------
   const onResize = () => {
@@ -2442,8 +2508,10 @@ export function createWorld(container, hooks) {
     camera.aspect = w / h;
     frameForAspect(camera.aspect);
     camera.updateProjectionMatrix();
-    if (worldPaused) renderer.render(scene, camera); // keep the frozen frame correct behind the card
+    if (worldPaused) drawWorld(); // keep the frozen frame correct behind the card
   };
+  const layout = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
+  layout?.observe(container);
   window.addEventListener('resize', onResize);
   onResize();
   camTarget.copy(playerPos).add(camOffset); // start at the framed distance
@@ -2500,15 +2568,7 @@ export function createWorld(container, hooks) {
     if (tmpMove.lengthSq() > 1) tmpMove.normalize();
     const moving = inputEnabled && tmpMove.lengthSq() > 0.0004;
     targetVel.set(tmpMove.x, 0, tmpMove.y).multiplyScalar(moving ? PLAYER_SPEED : 0);
-    // A sustained outward push eases back into the scenery once. Release
-    // or steer away to regain control immediately, without repeated bouncing.
-    if (!moving || targetVel.dot(edgeDirection) < targetVel.length() * 0.9) {
-      edgeDirection.set(0, 0, 0);
-      turnBack = 0;
-    } else {
-      targetVel.copy(edgeDirection).multiplyScalar(-5 * turnBack / 0.8);
-      turnBack = Math.max(0, turnBack - dt);
-    }
+    easeAtEdge(playerPos, targetVel, PLAYER_SPEED);
     playerVel.lerp(targetVel, 1 - Math.exp(-(moving ? 13 : 20) * dt)); // ease in, brake sooner at a friend
 
     playerPos.x += playerVel.x * dt;
@@ -2524,20 +2584,18 @@ export function createWorld(container, hooks) {
         playerPos.z = col.z + (dz / d) * minD;
       }
     }
-    const hitEdge = boundWalk(playerPos, NEW_PATHS);
-    if (hitEdge && moving && !edgeDirection.lengthSq()) {
-      // Stop the running animation and look-ahead too, even with the stick held.
-      playerVel.set(0, 0, 0);
-      edgeDirection.copy(targetVel).normalize();
-      turnBack = 0.8;
+    boundWalk(playerPos);
+    const gap = edgeGap(playerPos.x, playerPos.z);
+    if (gap > 7) atFlowers = false;
+    if (!atFlowers && moving && gap < 4) {
+      atFlowers = true;
       hooks.onWalkEdge?.();
     }
-    // Invisible world wall: slide along the boundary
-    const r = Math.hypot(playerPos.x, playerPos.z);
-    if (r > WORLD_RADIUS) {
-      playerPos.x *= WORLD_RADIUS / r;
-      playerPos.z *= WORLD_RADIUS / r;
-    }
+    // Shrink the toy castle when it stands between the camera and Zoe.
+    const behind = playerPos.z < CASTLE_POS.z && playerPos.z > CASTLE_POS.z - 18
+      && Math.abs(playerPos.x - CASTLE_POS.x) < 6;
+    const castleSize = castle.scale.y;
+    castle.scale.setScalar(castleSize + ((behind ? .25 : 1) - castleSize) * (calmMotion ? 1 : 1 - Math.exp(-10 * dt)));
 
     // Face movement direction + gentle bob
     const speed = playerVel.length();
@@ -2707,9 +2765,18 @@ export function createWorld(container, hooks) {
     // ---- Nearest-NPC proximity ----
     let nearest = null;
     let nearestD = NPC_INTERACT_DIST;
-    for (const npc of Object.values(npcs)) {
+    let local = null, localD = 12;
+    for (const npc of residents) {
+      const center = landCenters[npc.def.land];
+      const distance = center ? Math.hypot(playerPos.x - center.x, playerPos.z - center.z) : Infinity;
+      if (distance < localD) { local = npc.id; localD = distance; }
       const d = Math.hypot(playerPos.x - npc.group.position.x, playerPos.z - npc.group.position.z);
       if (d < nearestD) { nearestD = d; nearest = npc.id; }
+    }
+    if (nearest) local = nearest;
+    if (local !== localLand) {
+      localLand = local;
+      hooks.onLandChange?.(local);
     }
     if (nearest !== nearNPC) {
       nearNPC = nearest;
@@ -2724,12 +2791,12 @@ export function createWorld(container, hooks) {
   }
 
   function loop(now) {
-    if (disposed || worldPaused) return;
+    if (disposed || worldPaused || renderFailed) return;
     rafId = requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.05);
     simTime += dt;
     update(dt, simTime);
-    renderer.render(scene, camera);
+    drawWorld();
     measureFrame(typeof now === 'number' ? now : performance.now());
   }
   loop();
@@ -2750,7 +2817,7 @@ export function createWorld(container, hooks) {
     Input.consumeInteract(); Input.consumePause(); // taps/keys made on the card must not fire in the world
     restartMeasure();
     update(0, simTime);
-    renderer.render(scene, camera); // no blank/stale frame on the first paint back
+    drawWorld(); // no blank/stale frame on the first paint back
     rafId = requestAnimationFrame(loop);
   }
 
@@ -2761,8 +2828,13 @@ export function createWorld(container, hooks) {
     clearInterval(padPollTimer);
     document.removeEventListener('visibilitychange', restartMeasure);
     Input.dispose();
+    layout?.disconnect();
+    renderer.domElement.removeEventListener('webglcontextlost', renderFailure);
     window.removeEventListener('resize', onResize);
     renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+    renderer.domElement.removeEventListener('pointermove', checkDrag);
+    renderer.domElement.removeEventListener('pointerup', onPointerUp);
+    renderer.domElement.removeEventListener('pointercancel', cancelTap);
     gateHits.length = 0; tappables.length = 0; tapItems.length = 0; treasureList.length = 0; treasureHits.length = 0; // sprite materials are freed by the scene traversal below
     scene.traverse((o) => {
       if (o.geometry && !Object.values(_geo).includes(o.geometry)) o.geometry.dispose();

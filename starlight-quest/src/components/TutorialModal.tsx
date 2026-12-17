@@ -54,7 +54,10 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ onComplete }) => {
         </div>
 
         {/* Emoji Icon */}
-        <div className="text-5xl mb-3 animate-bounce">{step.emoji}</div>
+        {stepIdx === 0 ? <div className="font-black text-xl text-purple-900 mb-3">
+          <span className="zsq-crown-demo" aria-hidden="true">👑</span>
+          Drag the crown to walk
+        </div> : <div className="text-5xl mb-3 motion-safe:animate-bounce">{step.emoji}</div>}
 
         {/* Title */}
         <h2 className="text-2xl font-black text-amber-900 mb-2">
