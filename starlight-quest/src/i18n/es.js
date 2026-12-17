@@ -90,6 +90,12 @@ export function esWord(label) {
 // --- Whole sentences ------------------------------------------------------------------------------
 // Exact sentences (the stories, the screens, praise). Keys are English as shown; values are 1st-grade Spanish.
 export const ES_EXACT = {
+  'Drag the crown to walk': 'Arrastra la corona para caminar',
+  'The flowers mark the edge.': 'Las flores marcan el borde.',
+  'Walk along them!': '¡Camina a su lado!',
+  'More lands ↓': 'Más tierras ↓',
+  '← Later': '← Más tarde',
+  'Today': 'Hoy',
   // Praise, hints, reveal pieces
   'Ready for another adventure?': '¿Lista para otra aventura?',
   "Let's stay where the magic is!": '¡Quedémonos donde hay magia!',

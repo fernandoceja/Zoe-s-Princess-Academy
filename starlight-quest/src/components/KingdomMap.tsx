@@ -21,6 +21,17 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ doneIds, todayStar, play
   // A tap picks a land and says its name ("Fly or walk?"); then Fly or Walk. Tapping the same land again flies.
   const [armed, setArmed] = useState<string | null>(null);
   const pickedRef = useRef(false);   // after a pick the next line ("Follow the fireflies") is already speaking: do not cut it off
+  const list = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const checkScroll = () => {
+    const el = list.current;
+    setMore(!!el && el.scrollHeight > el.scrollTop + el.clientHeight + 2);
+  };
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener('resize', checkScroll);
+    return () => window.removeEventListener('resize', checkScroll);
+  }, []);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     Narrator.speakText(mapSay(todayStar && kingdomLands().some((l: Land) => l.npc === todayStar) ? name(todayStar) : ''), { pitch: 1.15, rate: 0.95 });
@@ -73,7 +84,7 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ doneIds, todayStar, play
               <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#FF8FB8', border: '3px solid #fff', boxShadow: '0 0 0 2px #2B1E5C' }} />
             </div>
           </div>
-          <div className="zsq-lands grid grid-cols-2 gap-2 overflow-y-auto p-2">
+          <div ref={list} onScroll={checkScroll} className="zsq-lands grid grid-cols-2 gap-2 overflow-y-auto p-2">
             {lands.map((l) => {
               const look = landLook(l, doneIds, todayStar);
               const bg = look === 'glow' || look === 'today' ? '#F6C945' : look === 'closed' ? '#cbd5e1' : '#C9B3F2';
@@ -95,6 +106,8 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ doneIds, todayStar, play
             })}
           </div>
           <div className="flex flex-col gap-2">
+            {more && <button className="rounded-full bg-lilac font-bold text-night min-h-[60px]"
+              onClick={() => list.current?.scrollBy({ top: list.current.clientHeight * .85 })}>More lands ↓</button>}
             {armedLand && (
               <div className="zsq-map-go flex items-center justify-center gap-3 flex-wrap" aria-live="polite">
                 <strong className="w-full text-center text-night text-xl">{name(armedLand.npc)}</strong>

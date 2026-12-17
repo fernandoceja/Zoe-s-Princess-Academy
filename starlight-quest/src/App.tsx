@@ -60,6 +60,7 @@ import { voiceText } from './flow/voice.js';
 import { canPauseIn, walksAfterResume } from './flow/pause.js';
 import { say as herSay, herLine, herGreeting } from './flow/say.js';
 import { countPractice } from './flow/skills.js';
+import { DRAG_START_PX } from './flow/playfix.js';
 import { applyLang } from './i18n/lang.js';
 import { shortHint, mergedLines } from './flow/playfix.js';
 import { visualHtml } from './flow/visuals.js';
@@ -173,7 +174,16 @@ export const App: React.FC = () => {
   const [activeNPC, setActiveNPC] = useState<PrincessId | null>(null);
   const [interactPrompt, setInteractPrompt] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [todayStar, setTodayStar] = useState<PrincessId | undefined>(undefined);
+  const [daily, setTodayStar] = useState<PrincessId | undefined>(undefined);
+  const [destination, setDestination] = useState<PrincessId | undefined>();
+  const walkingTo = useRef<PrincessId | null>(null);
+  const todayStar = destination || daily;
+  useEffect(() => {
+    navApi.setToday(todayStar || null);
+    worldRef.current?.setTodayStar(todayStar || null);
+  }, [todayStar]);
+  const [renderFailed, setRenderFailed] = useState(false);
+  const [tapMark, setTapMark] = useState<{ x:number, y:number, id:number } | null>(null);
 
   // Quest view state (the flow decides; these only draw it)
   const [view, setView] = useState<any>(null);
@@ -374,12 +384,15 @@ export const App: React.FC = () => {
     if (navApi.isFlying()) return;
     closeMap();
     if (!PRINCESSES[npcId]) return;
+    walkingTo.current = null;
+    setDestination(npcId as PrincessId);
     const landName = PRINCESSES[npcId].landName;
     if (mode === 'fly') {
       // A short sparkle flight (under 2 s, src/fx/navfx.js). No walking while she is in the air.
       worldRef.current?.clearTrail(); navApi.setFirefliesActive(false);
       worldRef.current?.setInputEnabled(false);
       const flying = navApi.flyTo(npcId, () => {
+        setDestination(npcId as PrincessId);
         setFlightName('');
         if (phaseRef.current === 'roam' && !pausedRef.current) worldRef.current?.setInputEnabled(true);
         SoundFX.chime();
@@ -392,7 +405,7 @@ export const App: React.FC = () => {
     let lit = false;
     try { lit = !!worldRef.current?.showTrail(npcId); } catch (e) { /* decoration only */ }
     const name = PRINCESSES[npcId].landName;
-    if (lit) { navApi.setFirefliesActive(true); showToast(followLine(name), 3500, followSay(name)); }
+    if (lit) { walkingTo.current = npcId as PrincessId; navApi.setFirefliesActive(true); showToast(followLine(name), 3500, followSay(name)); }
     else showToast(`${name} is right here!`, 3000, spoken(`${name} is right here!`));
   };
 
@@ -400,6 +413,12 @@ export const App: React.FC = () => {
   // so Zoe can speak again without walking away and back.
   const updateProximity = (npcId: string | null) => {
     nearNPCRef.current = npcId && PRINCESSES[npcId] ? (npcId as PrincessId) : null;
+    if (npcId && walkingTo.current && walkingTo.current !== npcId && phaseRef.current === 'roam') {
+      walkingTo.current = null;
+      worldRef.current?.clearTrail();
+      navApi.setFirefliesActive(false);
+      setDestination(npcId as PrincessId);
+    }
     if (phaseRef.current !== 'roam' || pausedRef.current || !npcId || !PRINCESSES[npcId]) {
       setInteractPrompt(null);
       return;
@@ -479,6 +498,7 @@ export const App: React.FC = () => {
 
   // Start Quest with NPC (main.js startQuest)
   const startQuest = (npcId: PrincessId, opts: { again?: boolean } = {}) => {
+    walkingTo.current = null;
     const d = questStart(Save.data, npcId, opts, today());
     setActiveNPC(npcId);
     setPhase('dialogue');
@@ -673,6 +693,7 @@ export const App: React.FC = () => {
     setStars(Save.data.stars);
     setDoneLands([...Save.data.done]);
     setLadderState({ ...Save.data.ladder });
+    setDestination(undefined);
     if (out.todayStar !== undefined) {
       try { worldRef.current?.setTodayStar(out.todayStar); } catch (e) { /* decoration only */ }
       // The "Today" chip, the map's star and the guiding sparkle trail move to the next princess too.
@@ -889,7 +910,14 @@ export const App: React.FC = () => {
         : '🎮 Controller disconnected.', 3000, false);
     };
 
-    if (containerRef.current) {
+    Save.onWriteError = () => showToast("This device can't save right now. Ask a grown-up for help.", 6500, false);
+    const displayError = () => {
+      Narrator.stop();
+      hushMusic();
+      worldRef.current?.setInputEnabled(false);
+      setRenderFailed(true);
+    };
+    if (containerRef.current) try {
       // Visual polish layer (lights, shadows, bloom, land moods, idle motion): wraps the renderer before the world draws.
       installWorldFx();
       // Getting around (Nov 17): the guiding sparkle trail to today's princess. Stands still while paused.
@@ -899,9 +927,24 @@ export const App: React.FC = () => {
       // Gentle background sound per land (made in code; Parent Corner has Off / Soft / Medium).
       installAmbience({ getXZ: () => { try { return worldRef.current?.getPlayerXZ() || null; } catch (e) { return null; } }, getPhase: () => phaseRef.current, isPaused: () => pausedRef.current, flying: () => navApi.isFlying() });
       const world = createWorld(containerRef.current, {
+        onRenderError: displayError,
+        dragThreshold: DRAG_START_PX,
+        onTap(x: number, y: number) {
+          setTapMark({ x, y, id: performance.now() });
+        },
+        onGroundTap() {
+          if (phaseRef.current === 'roam') showToast('Drag the crown to walk', 1600, false);
+        },
+        onLandChange(id: PrincessId | null) {
+          if (phaseRef.current !== 'roam' || navApi.isFlying()) return;
+          // Preserve an explicit Walk route when leaving the departure land.
+          if (walkingTo.current) return;
+          setDestination(id || undefined);
+        },
         onTrailArrived(npcId: string) {
           const sc = scootRef.current;
           if (sc && phaseRef.current === 'scoot') { if (npcId === expectedArrival(sc.plan.steps[sc.i])) arriveLeg(); return; }
+          walkingTo.current = null;
           navApi.setFirefliesActive(false);
           if (phaseRef.current !== 'roam' || !PRINCESSES[npcId]) return;
           const nm = PRINCESSES[npcId].landName;
@@ -909,7 +952,7 @@ export const App: React.FC = () => {
         },
         onNearNPC: updateProximity,
         onWalkEdge() {
-          if (!pausedRef.current) showToast("Let's stay where the magic is!", 3200);
+          if (!pausedRef.current) showToast('The flowers mark the edge. Walk along them!', 4200);
         },
         onInteractRequest(npcId: string) {
           requestInteract(npcId);
@@ -987,9 +1030,13 @@ export const App: React.FC = () => {
         subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
       });
       syncWorldCover();
+    } catch (error) {
+      console.error('Could not open the kingdom', error);
+      displayError();
     }
 
     return () => {
+      Save.onWriteError = null;
       window.removeEventListener('blur', releaseKeys);
       document.removeEventListener('visibilitychange', releaseKeys);
       document.removeEventListener('click', tap, true);
@@ -1024,8 +1071,16 @@ export const App: React.FC = () => {
   const progressTotal = qb.current && qb.current.test ? qb.current.rounds.length : 5;
   const progress = { current: Math.min((qb.current ? qb.current.roundIdx : 0) + 1, progressTotal), total: progressTotal };
 
+  if (renderFailed) return (
+    <main role="alert" className="fixed inset-0 bg-cream text-night grid place-content-center text-center p-6 text-xl font-bold">
+      <h1 className="text-3xl mb-4">👑 The kingdom needs a little help</h1>
+      <p>Try again. If the picture stays dark, ask a grown-up to open the game in another browser.</p>
+      <button className="rounded-full bg-gold m-5 p-4" onClick={() => window.location.reload()}>Try again</button>
+    </main>
+  );
+
   return (
-    <div className="relative w-screen h-screen overflow-hidden select-none bg-[#1a1033] font-['Nunito',sans-serif]">
+    <div className="relative w-screen h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden select-none bg-[#1a1033] font-['Nunito',sans-serif]">
       {/* 3D Three.js Canvas Container */}
       <div ref={containerRef} className="storybook-world absolute inset-0 z-0 touch-none" />
       {/* Drag anywhere on the world to walk (play-test fix 1); the joystick below still works too. */}
@@ -1078,9 +1133,15 @@ export const App: React.FC = () => {
         <KingdomMap doneIds={doneLands} todayStar={todayStar} player={mapPlayer} onPick={pickKingdom} onClose={closeMap} />
       )}
 
+      {tapMark && <span key={tapMark.id} className="zsq-touch" aria-hidden="true"
+        style={{ left: tapMark.x, top: tapMark.y }} onAnimationEnd={() => setTapMark(null)} />}
+      {!paused && !card && (gameState === 'dialogue' || gameState === 'challenge') && (
+        <button className="fixed top-2 left-2 z-[45] min-h-[60px] rounded-full px-5 bg-cream text-night font-black text-lg border-2 border-gold"
+          onClick={() => leaveAdventure(false)}>← Later</button>
+      )}
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="zsq-toast fixed left-1/2 transform -translate-x-1/2 z-50 pointer-events-none animate-bounce">
+        <div className="zsq-toast fixed inset-x-0 mx-auto text-center break-words z-50 pointer-events-none">
           <div className="bg-amber-400 text-amber-950 font-black text-sm sm:text-base px-5 py-2.5 rounded-full border-2 border-white shadow-lg">
             {toastMsg}
           </div>

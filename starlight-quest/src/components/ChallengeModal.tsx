@@ -74,6 +74,11 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
   }, [englishRound, paused]);
   const quest = QUESTS[npcId];
   const round = view.round;
+  // Ordinary listening practice can be played in silence. Keep test answers hidden.
+  const word = /^Listen: (.+?)\./.exec(round.say || '')?.[1];
+  const picture = !round.test && word && wordPicture(word);
+  const caption = !round.test && !picture && (word || (/^Listen\.|^Which sentence did you hear/.test(round.prompt) && round.replay));
+  const [showCaption, setShowCaption] = useState(false);
   const locked = !!feedback && ADVANCING.includes(feedback.kind);
 
   // Blend tiles state (for Belle CVC)
@@ -108,6 +113,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
 
   // Each new view (a new round, or a gentle retry) is read aloud once, as main.js showChallenge does.
   useEffect(() => {
+    setShowCaption(false);
     setPlacedTiles([]);
     setWrongStreak(0);
     setActiveBlendLetter(null);
@@ -380,7 +386,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
   };
 
   return (
-    <div data-zsq-en={englishRound || undefined} className="zsq-modal-wrap fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in pointer-events-auto overflow-y-auto">
+    <div data-zsq-en={englishRound || undefined} className="zsq-modal-wrap fixed inset-x-0 bottom-0 top-[76px] z-40 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fade-in pointer-events-auto overflow-y-auto">
       {/* Sparkle burst on a correct answer: drawn BEHIND the card, so it only shows around its edges
           and never covers the answers. Off under Reduce Motion (styles.css). */}
       {feedback && feedback.kind === 'correct' && (
@@ -433,9 +439,12 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
         {/* Question Prompt */}
         <div className="bg-white/95 border-2 border-amber-200/90 rounded-2xl p-3 sm:p-4 mb-2 shadow-xs flex items-center justify-between gap-3">
           {/* A picture for every question (non-readers): the round's own, an ear for listening, or the land's. */}
-          <span className="text-4xl shrink-0 select-none" aria-hidden="true">{questionPicture(npcId, round)}</span>
+          <span className="text-4xl shrink-0 select-none" aria-hidden="true">{picture || questionPicture(npcId, round)}</span>
           <p className="flex-1 min-w-0 font-read text-read font-bold text-ink">
             {round.prompt}
+            {caption && (Narrator.muted || showCaption ?
+              <strong className="block text-purple-900">{caption}</strong> :
+              <button className="block underline min-h-[60px] text-purple-900" onClick={() => setShowCaption(true)}>Show words</button>)}
           </p>
           <button
             onClick={replay}
