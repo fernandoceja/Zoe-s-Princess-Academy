@@ -153,3 +153,23 @@ Matched peak calls per frame on local Chromium SwiftShader, game commit `42795f5
 | Bird’s-eye entry | 173 | 162 | 199 | 191 |
 
 Node 22 passed 33 syntax checks, 79 unique local scripts including 354 clipvoice checks, both production builds and precache verification (169 source entries plus 3 shell files).
+
+## Performance pass • 2026-12-19 Pacific
+
+Verified production #174 (`1645c16`, `v72-frostwork`, `app/index-BxtrGzM5.js`) by walking and flying to the Library. Candidate `8ca8bfc` uses `v73-batches` and `app/index-CPC7Z6mR.js`. Fernando owns the physical Duo verdict and merge. Do not merge or deploy this candidate on his behalf.
+
+Repeat the Frostfall protocol immediately above on both assembled sites. Chrome 157 WebGL2 via ANGLE SwiftShader, touch 700×520 at DPR 0.72 (504×374 drawing buffer), October 27 2026 browser-local noon, seed 171, same save. Count the four WebGL draw methods across all passes; measure `useProgram` the same way. The table shows peak draw calls/frame, including the full bird’s-eye entry, not a settled map frame.
+
+| View | #174 rerun Low | Candidate Low | #174 rerun High | Candidate High |
+|---|---:|---:|---:|---:|
+| Approach (16,0) | 147 | 136 | 266 | 246 |
+| Inside (21,0) | 125 | 116 | 230 | 213 |
+| Bird’s-eye entry | 167 | 159 | 191 | 176 |
+
+The historical #174 peaks above are not overwritten: floating objects and how many intermediate camera positions fall between frames vary. This rerun differed by +2 High approach and +5 Low entry. No Safari FPS inference from software timing.
+
+- `src/fx/scenery.js` instances matching lawn patches, path ribbons, castle turrets and roofs, and culls whole sparkle pools only when all current points miss the camera. `worldfx.js` uses a single double-sided pass for flat talk stars and reuses world transforms for bloom. `navfx.js` reuses idle poses and skips unchanged path gem matrices under Reduce Motion. No hash-locked changes.
+- With the same fixture on High + Reduce Motion at (21,0), wait 30 frames, then use Three’s `observe` devtools event to count world scene `updateMatrixWorld` calls and the change in `zsq-path-gems.instanceMatrix.version` over ten frames. World traversals fell from 30 to 10 and idle updates to the 4,096-byte matrix buffer (39 gems) from 10 to 0. Fewer JS traversals, graphics submissions and buffer writes should help mobile CPUs; the 30+ fps target still needs a sustained physical test.
+- Vite 8.3.8 patches [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). `src/three.js` narrows the r160 namespace passed to builders; add new Three symbols there. `vite.config.js` separates the intact shader table, Three, world, portraits and React using static imports. No on-demand network dependency. `node starlight-quest/tests/performance_check.mjs` after assembly checks shader equality, symbol coverage, the 500,000-byte chunk budget, batching and culling.
+- Sum file lengths in the assembled game (`app/*.js`, then all `app/` plus `index.html`). JS: 1,811,138 → 1,672,957 bytes (one → seven files, largest 402,985); shell: 1,854,530 → 1,716,798. Per-file Node `gzipSync` totals: JS 720,961 → 684,939; shell 730,794 → 694,882. Summing distinct precache URLs with query stamps stripped for lookup and `./` counted as an index response gives 14,350,279 → 14,212,996 bytes. The assembled `starlight-quest/` subtree including sources/tests is 5,747,628 → 5,623,415 bytes.
+- Node 22.24.0: 33 syntax checks, 80 unique local scripts, 354 clipvoice checks, both production builds, 169 original precache entries plus 9 shell files (177 distinct URLs) and zero npm audit findings. On refresh check **all** `app/` assets and cache `starlight-quest-v73-batches`, not only the entry script.
