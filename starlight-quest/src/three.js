@@ -4,7 +4,7 @@ export {
   REVISION, ACESFilmicToneMapping, AdditiveBlending, BackSide, Box3, BoxGeometry,
   BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, Clock, Color,
   ConeGeometry, CylinderGeometry, DepthTexture, DirectionalLight, DodecahedronGeometry,
-  DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Fog, Group, HalfFloatType,
+  DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, Fog, Frustum, Group, HalfFloatType,
   HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry, MathUtils,
   Matrix3, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D,
   OctahedronGeometry, OrthographicCamera, PCFShadowMap, PCFSoftShadowMap,

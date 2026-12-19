@@ -13,6 +13,7 @@
  * No network, no new assets: every effect is procedural.
  */
 import * as THREE from 'three';
+import { batchScenery, sparkleCuller } from './scenery.js';
 import { finishPaint, finishProp, skyPaint, starDust, MIRROR, pondMirror, toyLens } from './toy.js';
 import { PRESETS, readQuality, writeQuality, effectiveLevel, makeFpsGuard, moodAt } from '../flow/quality.js';
 
@@ -346,6 +347,11 @@ function makeFx(renderer, scene, camera, render) {
     // Sky dome (vertex-coloured back-side sphere).
     if (!sky && m.isMeshBasicMaterial && m.side === THREE.BackSide && m.vertexColors && o.geometry.type === 'SphereGeometry') { sky = o; o.layers.enable(MIRROR); skyPaint(m, U.time); return; }
     if (m.isMeshBasicMaterial) {
+      // Each flat talk star shows just one face at a time. Draw both sides
+      // together instead of submitting an empty back/front pass per star.
+      if (o.userData.npcId && o.geometry.type === 'ShapeGeometry' && m.side === THREE.DoubleSide) {
+        m.forceSinglePass = true;
+      }
       // The soft blob under each character: lighter once real shadows are on.
       if (m.transparent && !m.depthWrite && m.color && m.color.getHex() === 0x1a1030) { blobs.add(m); if (m.userData.zsqOpacity == null) m.userData.zsqOpacity = m.opacity; return; }
       // Additive glows, and the bright warm stars (talk stars, today's star) that are flat MeshBasic shapes.
@@ -555,7 +561,14 @@ function makeFx(renderer, scene, camera, render) {
   function after(now) {
     if (lens) lens.finish(render);
     const p = PRESETS[level];
-    if (p.bloom && bloom) bloom.run(render, scene, camera, points, p.bloomStrength);
+    if (p.bloom && bloom) {
+      // Depth and glow reuse the world transforms just computed for the main
+      // view. Only the camera layer and materials change between these passes.
+      const auto = scene.matrixWorldAutoUpdate;
+      scene.matrixWorldAutoUpdate = false;
+      try { bloom.run(render, scene, camera, points, p.bloomStrength); }
+      finally { scene.matrixWorldAutoUpdate = auto; }
+    }
     // Hand the camera back to the world unchanged (its matrixWorld keeps the drawn view, so taps match the screen).
     camera.position.copy(camPos); camera.quaternion.copy(camQuat);
     if (state.choice === 'auto' && !state.autoDropped) {
@@ -567,12 +580,13 @@ function makeFx(renderer, scene, camera, render) {
     }
   }
 
+  batchScenery(scene);
   scan();
   setupLights();
   apply(effectiveLevel(state.choice, state.autoDropped));
 
   return {
-    renderer, scene, camera, apply, before, after,
+    renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
     get guard() { return guard; },
     // Parent Corner picked a level again: a fresh guard, so Auto can drop to Low again later.
     rearm() { guard = makeFpsGuard(); },
@@ -631,9 +645,14 @@ export function installWorldFx() {
           frameHooks.forEach(invoke);
         }
         fx.before(now);
-        orig.call(renderer, scene, camera);
-        fx.calls = renderer.info.render.calls;
-        fx.after(now);
+        try {
+          fx.sparkles.cull(camera);
+          orig.call(renderer, scene, camera);
+          fx.calls = renderer.info.render.calls;
+          fx.after(now);
+        } finally {
+          fx.sparkles.restore();
+        }
       } finally {
         busy = false;
       }

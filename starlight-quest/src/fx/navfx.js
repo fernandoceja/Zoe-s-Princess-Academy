@@ -274,6 +274,7 @@ function startReact(c) {
   return true;
 }
 
+const idlePose = { dx: 0, dy: 0, dz: 0, sy: 1, spin: 0 };
 function updateCritters(p, dt) {
   const C = nav.critters;
   if (!C) return;
@@ -286,7 +287,7 @@ function updateCritters(p, dt) {
     if (!c.g.visible) continue;
     if (roam && nearReacts(far, c.t >= 0, c.since)) startReact(c);
     const t = nav.t + c.phase;
-    let pose = { dx: 0, dy: 0, dz: 0, sy: 1, spin: 0 };
+    let pose = idlePose;
     if (c.t >= 0) {
       c.t += dt;
       const dur = CRITTER_REACT[c.kind];
@@ -370,12 +371,14 @@ function updateGems(p, dt) {
   const G = nav.gems;
   if (nav.gemsDirty) {
     nav.gemsDirty = false;
+    G.still = false;
     G.list = nav.gemSpots.slice(0, GEM_MAX).map((s, i) => ({ id: s.id, x: s.x, z: s.z, phase: i * 1.7, pick: -1 }));
     G.mesh.count = G.list.length;
     if (G.mesh.instanceColor) G.mesh.instanceColor.needsUpdate = true;
   }
   if (!G.list.length) return;
   const still = calm();
+  let changed = false;
   const canPick = nav.opts.getPhase() === 'roam' && !nav.flight;
   for (let i = 0; i < G.list.length; i++) {
     const g = G.list[i];
@@ -385,6 +388,9 @@ function updateGems(p, dt) {
       if (!still) nav.bursts.fire(g.x, GEM_LIFT, g.z, GEM_COLORS[i % GEM_COLORS.length], 0.6, getFxStatus().level === 'low' ? 2 : 6);
       try { if (nav.opts.onGem) nav.opts.onGem(g.id); } catch (e) { /* the chime and counter are the App's */ }
     }
+    // Pickup checks still run every frame. Under Reduce Motion an idle gem
+    // already has its final matrix, as does a fully collected (zero-size) gem.
+    if (g.pick >= GEM_PICK || (still && G.still && g.pick < 0)) continue;
     if (g.pick >= 0) {
       if (g.pick < GEM_PICK) g.pick += dt;
       const k = Math.min(1, g.pick / GEM_PICK);
@@ -396,8 +402,10 @@ function updateGems(p, dt) {
     G.v.set(g.x, y, g.z); G.sc.setScalar(s);
     G.m4.compose(G.v, G.q, G.sc);
     G.mesh.setMatrixAt(i, G.m4);
+    changed = true;
   }
-  G.mesh.instanceMatrix.needsUpdate = true;
+  G.still = still;
+  if (changed) G.mesh.instanceMatrix.needsUpdate = true;
 }
 
 function updateFlight(player, dt) {
