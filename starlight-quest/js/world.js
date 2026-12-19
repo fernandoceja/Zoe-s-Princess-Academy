@@ -1875,10 +1875,11 @@ export function createWorld(container, hooks) {
     addTappable('flower', L.library.x - 3.2, L.library.z - 5.0, 0xb8a4ff, 0xdcd0ff);
     addTappable('sapling', L.library.x + 3.8, L.library.z - 4.6, 0x7fcf9a, 0xcff5dc);
     // Frostfall Peaks
-    addTappable('crystal', L.frostfall.x + 4.0, L.frostfall.z + 3.0, 0, 0xbfe9ff);
-    addTappable('crystal', L.frostfall.x + 2.5, L.frostfall.z - 4.5, 0, 0xbfe9ff);
-    addTappable('snowman', L.frostfall.x - 2.0, L.frostfall.z + 5.0, 0, 0xffffff);
-    addTappable('sapling', L.frostfall.x - 1.5, L.frostfall.z - 5.5, 0xcfe8f5, 0xeaf6ff);
+    // These tiny props and the paired crystals are for ground play only. Restore on map exit.
+    addTappable('crystal', L.frostfall.x + 4.0, L.frostfall.z + 3.0, 0, 0xbfe9ff).group.userData.closeOnly = true;
+    addTappable('crystal', L.frostfall.x + 2.5, L.frostfall.z - 4.5, 0, 0xbfe9ff).group.userData.closeOnly = true;
+    addTappable('snowman', L.frostfall.x - 2.0, L.frostfall.z + 5.0, 0, 0xffffff).group.userData.closeOnly = true;
+    addTappable('sapling', L.frostfall.x - 1.5, L.frostfall.z - 5.5, 0xcfe8f5, 0xeaf6ff).group.userData.closeOnly = true;
     // Sunflower Meadows
     addTappable('flower', L.meadow.x - 4.0, L.meadow.z + 3.0, 0xffd34d, 0xfff3a0);
     addTappable('flower', L.meadow.x + 4.5, L.meadow.z + 2.0, 0xff9ec6, 0xffc4dc);
@@ -1891,8 +1892,8 @@ export function createWorld(container, hooks) {
     addTappable('flower', L.village.x - 3.0, L.village.z - 3.0, 0xff9ec6, 0xffc4dc);
     // Secret surprises (E4): hidden learning echoes, found by tapping a set way (see treasures.js SECRETS)
     addTappable('books', L.library.x + 0.5, L.library.z + 5.2, 0, 0xffe3a0, 'bookstack');
-    addTappable('crystal', L.frostfall.x - 5.4, L.frostfall.z - 1.0, 0, 0xbfe9ff, 'ice-a');
-    addTappable('crystal', L.frostfall.x - 3.2, L.frostfall.z - 1.0, 0, 0xbfe9ff, 'ice-b');
+    addTappable('crystal', L.frostfall.x - 5.4, L.frostfall.z - 1.0, 0, 0xbfe9ff, 'ice-a').group.userData.closeOnly = true;
+    addTappable('crystal', L.frostfall.x - 3.2, L.frostfall.z - 1.0, 0, 0xbfe9ff, 'ice-b').group.userData.closeOnly = true;
     addTappable('sunflower', L.meadow.x - 1.5, L.meadow.z - 5.0, 0, 0xfff3a0, 'sunflower');
     clockItem = addTappable('clock', L.village.x - 5.0, L.village.z + 1.5, 0, 0xfff3a8, 'clock');
     clockItem.group.rotation.y = 0; // face the camera
