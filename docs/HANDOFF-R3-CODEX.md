@@ -111,7 +111,7 @@ To reproduce, use Playwright and Chromium installed outside the game. From the r
 - Before app startup, count WebGL2 `drawArrays`, `drawElements` and both instanced variants between animation frames as in the harness. A renderer counter can reset between passes. After starting, use `window.__zsqFx.teleport(x,z)` at each point above. Sample the last five of 17 frames per point.
 - From the last point open Kingdom Map → Bird’s-eye. Capture the maximum while `.zsq-sky` exists through entry and 1.5 seconds after the pins reach full opacity. Repeat identically on main and the proposed build. Report variation from moving objects, daily finds and camera position.
 
-**Open evidence gap.** Fernando reported approving #171 on his Duo preview. There is no sustained physical Safari FPS trace. SwiftShader timing cannot validate that target. The full agent preview run for #171 was interrupted before handoff. The release is merged and live. No follow-up rollout is approved. Pitch the next land and wait for Fernando’s pick before extending Belle’s treatment.
+**Open evidence gap.** Fernando reported approving #171 on his Duo preview. There is no sustained physical Safari FPS trace. SwiftShader timing cannot validate that target. The full agent preview run for #171 was interrupted before handoff. The release is merged and live. The subsequent approval covers Sunflower Meadows alone. Ask Fernando before extending the treatment again.
 
 ## Scope and release contract
 
@@ -121,3 +121,9 @@ To reproduce, use Playwright and Chromium installed outside the game. From the r
 - For Fernando-approved scope with every applicable gate green, mark ready and squash-merge the tested head. Use `gh pr ready NUMBER` then `gh pr merge NUMBER --squash --match-head-commit "$(git rev-parse HEAD)"`. Never push directly to main. Check `gh pr view NUMBER --json state,mergeCommit` and `gh run list --commit SHA`. Both `.github/workflows/pages.yml` and `firebase-hosting-merge.yml` deploy on main. Verify both finish successfully.
 - Recheck live `sw.js`, refresh the actual game and verify the change and active cache in browser storage. Report PR number, merge SHA, cache, ground and aerial draw calls, refresh result and any device limits. Flag any deployment failure verbatim.
 - **Every PR changing baseline facts, including cache, draw calls, commands or rules, updates root AGENTS.md and this handoff in the same PR.** Date observations, distinguish measured results from goals and explain how to repeat them.
+
+## Sunflower Meadows • 2026-12-19 UTC
+
+Candidate cache `v71-sunwheel` extends the workshop to Rapunzel only. Look in `js/sunwheel.js` for the close-only window boxes and three chime toys. The spinning sun, hopping bee and pouring can use the scenery tap handler. Keep the original secret sunflower separate. The boxes bounce with Rapunzel's existing celebration. The arm and curtsy timers belong to each princess individually. Low skips the gilded seeds. The fence is one baked mesh with the same collider positions. No new light or screen pass.
+
+Repeat the showcase profile above with the same fixture and a fixed browser clock (2026-10-27 noon), using the meadow approach (0,16), then inside (0,21). For repeatable placement seed browser Math.random at 171 before startup with the 32-bit recurrence (1664525 × seed + 1013904223) modulo 2³², divided by 2³². Start counting aerial frames on entry to .zsq-sky, including the initial ground-to-sky transition, through 1.5 s after the pin board reaches opacity 1. These peaks are specific to this route. Do not compare them directly to Library peaks or infer device FPS from software rendering.

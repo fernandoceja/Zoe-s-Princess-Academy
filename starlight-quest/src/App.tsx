@@ -968,8 +968,13 @@ export const App: React.FC = () => {
           } else if (kind === 'toy-bell') {
             SoundFX.soft(880, .21, .75);
             SoundFX.soft(1318, .07, .56, .05);
-          } else if (kind === 'toy-flower') {
+          } else if (kind === 'toy-flower' || kind === 'toy-sunwheel') {
             [523,659,784,1047].forEach((hz,i) => SoundFX.soft(hz,.12,.26,i*.09));
+          } else if (kind === 'toy-bee') {
+            SoundFX.soft(330, .1, .15);
+            SoundFX.soft(494, .1, .22, .11);
+          } else if (kind === 'toy-watering-can') {
+            [1047, 784, 659].forEach((hz,i) => SoundFX.soft(hz,.09,.19,.24+i*.11));
           } else SoundFX.chime();
         },
         onGateTap() {
