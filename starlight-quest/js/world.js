@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { workshop } from './toyWorkshop.js?v=20261028r3';
+import { frostwork } from './frostwork.js?v=20261028r3';
 import { sunwheel } from './sunwheel.js?v=20261028r3';
 import { library } from './library.js?v=20261028r3';
 import { skyView } from './skyview.js?v=20261028r3';
@@ -178,7 +179,7 @@ function buildPrincess(opts, tagId) {
   const hands = G('hand', () => new THREE.SphereGeometry(0.1, 10, 8));
   for (const sign of [-1, 1]) add(new THREE.Mesh(hands, skin), sign * 0.5, 0.81, 0);
   // Split just the waving arm out of the skin batch, keeping its tap id.
-  const waving = (tagId === 'belle' || tagId === 'rapunzel') ? new Set([group.children.at(-3),group.children.at(-1)]) : null;
+  const waving = (tagId === 'belle' || tagId === 'rapunzel' || tagId === 'elsa') ? new Set([group.children.at(-3),group.children.at(-1)]) : null;
   const neck = group.children.length;
   // Head
   add(new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.32, 28, 18)), skin), 0, 1.86, 0);
@@ -795,7 +796,8 @@ export function createWorld(container, hooks) {
     const cz = Math.sin(land.angle) * LAND_DIST;
     landCenters[id] = new THREE.Vector3(cx, 0, cz);
     const discMat = id === 'library' ? kit.finish('velvet', {color:0x8ac5a7})
-      : id === 'meadow' ? kit.finish('velvet', {color:0xa5d76a}) : pastel(landTint[id]);
+      : id === 'meadow' ? kit.finish('velvet', {color:0xa5d76a})
+      : id === 'frostfall' ? kit.finish('velvet', {color:0xbde8ff}) : pastel(landTint[id]);
     discMat.map = border;
     discMat.emissive.set(landTint[id]); discMat.emissiveIntensity = 0.15; // soft self-glow so tints read in shade
     const disc = new THREE.Mesh(new THREE.CircleGeometry(10.5, 36), discMat);
@@ -855,6 +857,7 @@ export function createWorld(container, hooks) {
     landPads[GLEN.land] = new THREE.Vector3(gg.pad.x, 0, gg.pad.z);
   }
 
+  const chalet = frostwork(THREE, kit, scene, landPads.frostfall);
   const gardenToys = sunwheel(THREE, kit, scene, landPads.meadow);
   const nook = library(THREE, kit, makeCanvasSprite, scene, landCenters.library);
   // ---- (1) Whispering Library: book-tree woods -----------------------------
@@ -954,16 +957,11 @@ export function createWorld(container, hooks) {
   {
     const c = landCenters.frostfall;
     const coneGeo = new THREE.ConeGeometry(2.2, 6, 10);
-    const coneMat = new THREE.MeshStandardMaterial({ color: 0xd6ebff, roughness: 0.9, emissive: 0xdcebff, emissiveIntensity: 0.28, flatShading: true });
     const capGeo = new THREE.ConeGeometry(1.1, 2.2, 10);
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0.25, flatShading: true });
-    const N = 10;
-    let placed = 0;
-    const cones = new THREE.InstancedMesh(coneGeo, coneMat, N);
-    const caps = new THREE.InstancedMesh(capGeo, capMat, N);
     const moundGeo = new THREE.SphereGeometry(1.4, 12, 8);
-    const moundMat = new THREE.MeshStandardMaterial({ color: 0xf4faff, roughness: 0.9, emissive: 0xdcebff, emissiveIntensity: 0.28, flatShading: true });
-    const mounds = new THREE.InstancedMesh(moundGeo, moundMat, 8);
+    // The three static mountain layers share a single baked porcelain batch.
+    const peaks = makeMerger(THREE);
+    const N = 10;
     const dummy = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + 0.15;
@@ -972,30 +970,18 @@ export function createWorld(container, hooks) {
       const rr = 4 + (i % 3) * 2;
       const x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr;
       const h = 4.5 + (i % 4);
-      dummy.position.set(x, h / 2, z); dummy.scale.set(1, h / 6, 1);
-      dummy.rotation.y = a; dummy.updateMatrix();
-      cones.setMatrixAt(placed, dummy.matrix);
-      dummy.position.set(x, h + 0.9, z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      caps.setMatrixAt(placed, dummy.matrix);
-      placed++;
+      peaks.add(coneGeo,i%2 ? 0x8ed9ff : 0xa299ec,x,h/2,z,0,a,0,1,h/6,1);
+      peaks.add(capGeo,0xfffbf2,x,h+.9,z,0,a);
       addCollider(x, z, 1.8, 2.75); // cone base radius is 2.2, so the shadow must reach past it
     }
-    cones.count = caps.count = placed;
-    let moundN = 0;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.6;
       // Same hub-side test as the cones: keep the walk to Elsa's pad clear
       if (Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < 1.2) continue;
       const x = c.x + Math.cos(a) * 7.5, z = c.z + Math.sin(a) * 7.5;
-      dummy.position.set(x, -0.5, z); dummy.scale.set(1.6, 0.7, 1.6);
-      dummy.rotation.y = 0; dummy.updateMatrix();
-      mounds.setMatrixAt(moundN++, dummy.matrix);
+      peaks.add(moundGeo,0xd1eafe,x,-.5,z,0,0,0,1.6,.7,1.6);
     }
-    mounds.count = moundN;
-    cones.instanceMatrix.needsUpdate = true;
-    caps.instanceMatrix.needsUpdate = true;
-    mounds.instanceMatrix.needsUpdate = true;
-    scene.add(cones, caps, mounds);
+    scene.add(new THREE.Mesh(kit.bake(peaks.build()), kit.finish('porcelain',{vertexColors:true})));
 
     // Ice crystals: one InstancedMesh, spread around the far side of the peaks (clear of the hub path and pad)
     const crystals = new THREE.InstancedMesh(
@@ -1021,6 +1007,7 @@ export function createWorld(container, hooks) {
     };
     setCrystals(0);
     crystals.userData.set = setCrystals;
+    crystals.userData.closeOnly = true;
     iceCrystals = crystals;
     scene.add(crystals);
 
@@ -1044,6 +1031,7 @@ export function createWorld(container, hooks) {
       }),
       depthWrite: false,
     }));
+    snowPoints.userData.closeOnly = true;
     snowPoints.userData.center = c;
     scene.add(snowPoints);
   }
@@ -1954,6 +1942,7 @@ export function createWorld(container, hooks) {
   // Register last so the new toys cannot displace any existing discoveries.
   const toys = nook.surprises(addTappable);
   gardenToys.register(addTappable);
+  chalet.register(addTappable);
   const TAP_GROW = 1.25;
   function tapReact(it, dt) {
     it.t += dt;
@@ -2663,6 +2652,7 @@ export function createWorld(container, hooks) {
     nook.details.visible = close;
     nook.inlay.visible = !scene.userData.low;
     for (const toy of toys) toy.visible = close;
+    chalet.update(playerPos,scene.userData.low,npcs.elsa.hopT,calmMotion);
     const cheer = npcs.rapunzel.hopT;
     gardenToys.update(Math.hypot(playerPos.x,playerPos.z-23)<17, scene.userData.low,
       calmMotion || cheer<0 || cheer>1 ? 0 : Math.sin(cheer*Math.PI*2)**2);

@@ -975,6 +975,12 @@ export const App: React.FC = () => {
             SoundFX.soft(494, .1, .22, .11);
           } else if (kind === 'toy-watering-can') {
             [1047, 784, 659].forEach((hz,i) => SoundFX.soft(hz,.09,.19,.24+i*.11));
+          } else if (kind === 'toy-penguin') {
+            [392,523,392].forEach((hz,i) => SoundFX.soft(hz,.12,.16,i*.14));
+          } else if (kind === 'toy-cocoa') {
+            [659,494,330].forEach((hz,i) => SoundFX.soft(hz,.11,.28,.12+i*.12));
+          } else if (kind === 'toy-flake') {
+            [784,988,1175,1568].forEach((hz,i) => SoundFX.soft(hz,.085,.36,i*.11));
           } else SoundFX.chime();
         },
         onGateTap() {

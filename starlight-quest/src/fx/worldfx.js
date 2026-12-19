@@ -471,6 +471,11 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffce88), .32*honey);
     if (sun) sun.color.lerp(tmpC.set(0xffe2a8), .55*honey);
     U.rimColor.value.lerp(tmpC.set(0xffec91), honey);
+    // Peach sunlight against the cool enamel peaks. Reuse the existing rig.
+    const frost = 1 - THREE.MathUtils.smoothstep(Math.hypot(px-23,pz), 7, 15);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0xffc3ac), .32*frost);
+    if (sun) sun.color.lerp(tmpC.set(0xffdbad), .55*frost);
+    U.rimColor.value.lerp(tmpC.set(0xffeaca), frost);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
