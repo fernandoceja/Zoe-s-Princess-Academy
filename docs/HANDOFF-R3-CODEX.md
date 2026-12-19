@@ -140,6 +140,16 @@ Node 22 local checks passed (32 syntax files, 78 distinct test scripts including
 
 ## Frostfall Peaks • 2026-12-19 UTC
 
-Cache `v72-frostwork` adds Elsa's greeting and curtsy and a painted music chalet. In `js/frostwork.js`, the penguin hops, the cocoa mug tilts and the gold snowflake spins. Each plays its own notes through the existing scenery hook. The original paired crystal secret stays separate. The chalet and firs bounce on Elsa's celebration, hide behind the camera-side cutoff when Zoe walks behind them and add no colliders. Low omits the gold baubles. Bird’s-eye hides the close-only props, drifting snow and floating crystals, retaining one combined mountain mesh. No new lighting or post-processing pass.
+Cache `v72-frostwork` adds Elsa's greeting and curtsy and a painted music chalet. In `js/frostwork.js`, the penguin hops, the cocoa mug tilts and the gold snowflake spins. Each plays its own notes through the existing scenery hook. The original paired crystal secret stays separate. The chalet and firs bounce on Elsa's celebration, disappear when Zoe walks behind them and add no colliders. Low omits the gold baubles. Bird’s-eye hides the close-only props, drifting snow, six small scenery props and floating crystals, retaining one combined mountain mesh. No new lighting or post-processing pass.
 
 Repeat the Sunflower Meadows protocol above from main `89e5660` and the proposed build, changing only the route to (16,0) then (21,0) and entering bird’s-eye from there. Use the same 700×520 touch viewport, DPR 0.72, fixed date, seed, last five of 17 frames and full entry window. Compare route-specific peaks, including intermediate frames. SwiftShader timings cannot establish 30 fps on the Duo.
+
+Matched peak calls per frame on local Chromium SwiftShader, game commit `42795f5` in #174. See `starlight-quest/.review/frostwork/` for the matched Low interior screenshots.
+
+| View | Main Low | #174 Low | Main High | #174 High |
+|---|---:|---:|---:|---:|
+| Approach | 144 | 147 | 261 | 264 |
+| Inside | 118 | 125 | 217 | 230 |
+| Bird’s-eye entry | 173 | 162 | 199 | 191 |
+
+Node 22 passed 33 syntax checks, 79 unique local scripts including 354 clipvoice checks, both production builds and precache verification (169 source entries plus 3 shell files).
