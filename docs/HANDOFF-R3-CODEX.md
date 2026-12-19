@@ -127,3 +127,13 @@ To reproduce, use Playwright and Chromium installed outside the game. From the r
 Candidate cache `v71-sunwheel` extends the workshop to Rapunzel only. Look in `js/sunwheel.js` for the close-only window boxes and three chime toys. The spinning sun, hopping bee and pouring can use the scenery tap handler. Keep the original secret sunflower separate. The boxes bounce with Rapunzel's existing celebration. The arm and curtsy timers belong to each princess individually. Low skips the gilded seeds. The fence is one baked mesh with the same collider positions. No new light or screen pass.
 
 Repeat the showcase profile above with the same fixture and a fixed browser clock (2026-10-27 noon), using the meadow approach (0,16), then inside (0,21). For repeatable placement seed browser Math.random at 171 before startup with the 32-bit recurrence (1664525 × seed + 1013904223) modulo 2³², divided by 2³². Start counting aerial frames on entry to .zsq-sky, including the initial ground-to-sky transition, through 1.5 s after the pin board reaches opacity 1. These peaks are specific to this route. Do not compare them directly to Library peaks or infer device FPS from software rendering.
+
+Matched peak WebGL calls per frame, including extra passes, on local Chromium SwiftShader at 700×520 CSS px and DPR 0.72. Main was 8525e97, PR #173 game bundle was 45066a4. See `starlight-quest/.review/sunwheel/` for Low screenshots from inside. The map retains flower heads and skips the two tiny stalk and seed-centre batches. Timing can move the transition peak by a few calls.
+
+| View | Main Low | #173 Low | Main High | #173 High |
+|---|---:|---:|---:|---:|
+| Approach | 144 | 152 | 266 | 281 |
+| Inside | 159 | 167 | 294 | 309 |
+| Bird’s-eye entry | 254 | 253 | 254 | 252 |
+
+Node 22 local checks passed (32 syntax files, 78 distinct test scripts including 354 clipvoice checks, both production builds, 168 source precache entries and 3 shell files). No device FPS claim.
