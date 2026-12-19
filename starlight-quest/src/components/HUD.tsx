@@ -70,9 +70,6 @@ export const HUD: React.FC<HUDProps> = ({
     <>
       <RewardFlight value={stars} target={pauseOnTop ? questStar : starIcon} />
       <RewardFlight value={treasuresToday} target={gemIcon} gem />
-      {pauseOnTop && <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[46] pointer-events-none rounded-full bg-white px-3 py-1 font-bold text-amber-800">
-        <span ref={questStar} className="inline-block">⭐</span> {stars}
-      </div>}
       {/* Top Bar HUD */}
       <header className="fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-y-1 p-2 sm:p-3 pointer-events-none">
         {/* Left: Princess Zoe avatar & Stars */}
@@ -90,6 +87,11 @@ export const HUD: React.FC<HUDProps> = ({
 
         {/* Center: Quest Pill & Daily Treasures */}
         <div className="flex items-center justify-center gap-2 pointer-events-none order-3 w-full sm:order-none sm:w-auto">   {/* no taps stolen from the world */}
+          {/* Between Later and Sound on phones. Share the desktop row so
+              the flying star never lands on top of the question counter. */}
+          {pauseOnTop && <div className="fixed top-5 left-1/2 -translate-x-1/2 sm:static sm:translate-x-0 rounded-full bg-white px-1 sm:px-3 py-1 font-bold text-amber-800 text-sm">
+            <span ref={questStar} className="inline-block">⭐</span> {stars}
+          </div>}
           {/* Quest Progress Pill */}
           <div className="bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full border-2 border-[#ebd373] shadow-md flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-purple-900">
             {activeNPC && questStep ? (
@@ -120,7 +122,7 @@ export const HUD: React.FC<HUDProps> = ({
           </div>
 
           {/* Daily Treasures Badge */}
-          <div
+          <div style={pauseOnTop ? {display:"none"} : undefined}
             className="flex items-center gap-1 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border-2 border-[#ebd373] shadow-md text-xs sm:text-sm font-extrabold text-teal-900 tabular-nums"
             title="Daily treasures found across the kingdom"
             aria-label={`${treasuresToday} of ${treasuresTotal} gems today`}
