@@ -1069,6 +1069,8 @@ export function createWorld(container, hooks) {
     const petals = new THREE.InstancedMesh(petalGeo, petalMat, N);
     petals.userData.perch = true;
     const centers = new THREE.InstancedMesh(centerGeo, centerMat, N);
+    // Keep coloured flower heads on the map, skip subpixel stalks and centres.
+    stems.userData.closeOnly = centers.userData.closeOnly = true;
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
     const flowerColors = [0xffd34d, 0xff9ec6, 0xff8a7a, 0xfff3a0];
