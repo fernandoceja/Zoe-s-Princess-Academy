@@ -1,3 +1,4 @@
+import { RewardFlight } from '../fx/RewardFlight';
 import React from 'react';
 import { PORTRAIT_ZOE } from '../engine-core.js';
 import { PRINCESSES, NPC_ORDER } from '../engine-core.js';
@@ -50,18 +51,8 @@ export const HUD: React.FC<HUDProps> = ({
   showNext = false,
 }) => {
   const starIcon = React.useRef<HTMLSpanElement>(null);
-  const previousStars = React.useRef(stars);
-  React.useEffect(() => {
-    const earned = stars > previousStars.current;
-    previousStars.current = stars;
-    if (!earned || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const pop = starIcon.current?.animate?.([
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.45) rotate(15deg)', filter: 'drop-shadow(0 0 4px #ffbf24)' },
-      { transform: 'scale(1)' },
-    ], { duration: 460, easing: 'ease-out' });
-    return () => pop?.cancel();
-  }, [stars]);
+  const questStar = React.useRef<HTMLSpanElement>(null);
+  const gemIcon = React.useRef<HTMLSpanElement>(null);
 
   const nextPrincess = nextNPC ? PRINCESSES[nextNPC] : null;
   const allGlowing = totalLands > 0 && doneCount >= totalLands;
@@ -77,6 +68,11 @@ export const HUD: React.FC<HUDProps> = ({
   );
   return (
     <>
+      <RewardFlight value={stars} target={pauseOnTop ? questStar : starIcon} />
+      <RewardFlight value={treasuresToday} target={gemIcon} gem />
+      {pauseOnTop && <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[46] pointer-events-none rounded-full bg-white px-3 py-1 font-bold text-amber-800">
+        <span ref={questStar} className="inline-block">⭐</span> {stars}
+      </div>}
       {/* Top Bar HUD */}
       <header className="fixed top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-y-1 p-2 sm:p-3 pointer-events-none">
         {/* Left: Princess Zoe avatar & Stars */}
@@ -129,7 +125,7 @@ export const HUD: React.FC<HUDProps> = ({
             title="Daily treasures found across the kingdom"
             aria-label={`${treasuresToday} of ${treasuresTotal} gems today`}
           >
-            <span aria-hidden="true">💎</span>
+            <span ref={gemIcon} aria-hidden="true">💎</span>
             <span className="hidden min-[360px]:inline">Today</span>
             <span>{treasuresToday}/{treasuresTotal}</span>
           </div>

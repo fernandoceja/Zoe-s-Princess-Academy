@@ -30,15 +30,6 @@ export interface Feedback {
 }
 
 const ADVANCING = ['correct', 'reveal'];
-// Sparkle burst pieces (visual polish): 14 stars and sparkles on a ring, fixed so every burst looks the same.
-const BURST = Array.from({ length: 14 }, (_, i) => ({
-  a: Math.round(i * (360 / 14) + (i % 2 ? 9 : -6)),
-  d: 34 + (i % 3) * 7,
-  s: 16 + (i % 4) * 5,
-  w: (i % 5) * 35,
-  c: i % 3 === 0 ? '⭐' : '✨',
-}));
-
 interface ChallengeModalProps {
   npcId: PrincessId;
   view: RoundViewModel;
@@ -391,9 +382,6 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           and never covers the answers. Off under Reduce Motion (styles.css). */}
       {feedback && feedback.kind === 'correct' && (
         <div className="zsq-burst" aria-hidden="true" key={`burst-${progress.current}`}>
-          {BURST.map((b, i) => (
-            <span key={i} style={{ '--a': `${b.a}deg`, '--d': `${b.d}vmax`, '--s': `${b.s}px`, animationDelay: `${b.w}ms` } as React.CSSProperties}>{b.c}</span>
-          ))}
         </div>
       )}
       <div className="w-full max-w-xl bg-gradient-to-b from-white via-[#fefbf2] to-[#f8f5ea] rounded-[28px] border-4 border-[#ebd373] p-4 sm:p-6 shadow-2xl relative z-10 my-auto">

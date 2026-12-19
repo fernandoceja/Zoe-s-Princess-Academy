@@ -11,7 +11,7 @@
  */
 import * as THREE from 'three';
 import { makeLanterns } from './lanterns.js';
-import { onWorldFrame } from './worldfx.js';
+import { onWorldFrame, getFxStatus } from './worldfx.js';
 import { GEM_PICKUP_R } from '../flow/pathgems.js';
 import { grassSpots, placeCritters, reactPose, nearReacts, CRITTER_REACT, CRITTER_HIT_R } from '../flow/critters.js';
 import { FLIGHT, flightFrame, landingSpot } from '../flow/flight.js';
@@ -111,11 +111,14 @@ function makeBursts(scene) {
   const ages = new Float32Array(BURST_N).fill(BURST_LIFE), base = [];
   for (let b = 0; b < BURST_N; b++) base.push(new THREE.Color());
   let next = 0;
-  function fire(x, y, z, hex, spread = 1) {
+  const counts = new Uint8Array(BURST_N);
+  function fire(x, y, z, hex, spread = 1, count = BURST_P) {
     const b = next; next = (next + 1) % BURST_N;
     ages[b] = 0; base[b].setHex(hex);
-    for (let j = 0; j < BURST_P; j++) {
-      const i = (b * BURST_P + j) * 3, a = (j / BURST_P) * Math.PI * 2 + Math.random() * 0.4, sp = (1.4 + Math.random() * 1.6) * spread;
+    counts[b] = count;
+    col.fill(0, (b * BURST_P + count) * 3, (b+1) * BURST_P * 3);
+    for (let j = 0; j < count; j++) {
+      const i = (b * BURST_P + j) * 3, a = (j / count) * Math.PI * 2 + Math.random() * 0.4, sp = (1.4 + Math.random() * 1.6) * spread;
       pos[i] = x; pos[i + 1] = y; pos[i + 2] = z;
       vel[i] = Math.cos(a) * sp; vel[i + 1] = 2 + Math.random() * 2.4; vel[i + 2] = Math.sin(a) * sp;
     }
@@ -127,7 +130,7 @@ function makeBursts(scene) {
       if (ages[b] >= BURST_LIFE) { for (let j = 0; j < BURST_P; j++) { const i = (b * BURST_P + j) * 3; col[i] = col[i + 1] = col[i + 2] = 0; } continue; }
       ages[b] += dt;
       const k = Math.max(0, 1 - ages[b] / BURST_LIFE);
-      for (let j = 0; j < BURST_P; j++) {
+      for (let j = 0; j < counts[b]; j++) {
         const i = (b * BURST_P + j) * 3;
         vel[i + 1] -= 5 * dt;
         pos[i] += vel[i] * dt; pos[i + 1] = Math.max(0.05, pos[i + 1] + vel[i + 1] * dt); pos[i + 2] += vel[i + 2] * dt;
@@ -379,7 +382,7 @@ function updateGems(p, dt) {
     let y = GEM_LIFT + (still ? 0 : Math.sin(nav.t * 2.2 + g.phase) * 0.12), s = 1, spin = still ? g.phase : nav.t * 1.6 + g.phase;
     if (g.pick < 0 && canPick && Math.hypot(p.x - g.x, p.z - g.z) < GEM_PICKUP_R) {
       g.pick = 0;
-      nav.bursts.fire(g.x, GEM_LIFT, g.z, GEM_COLORS[i % GEM_COLORS.length], 0.6);
+      if (!still) nav.bursts.fire(g.x, GEM_LIFT, g.z, GEM_COLORS[i % GEM_COLORS.length], 0.6, getFxStatus().level === 'low' ? 2 : 6);
       try { if (nav.opts.onGem) nav.opts.onGem(g.id); } catch (e) { /* the chime and counter are the App's */ }
     }
     if (g.pick >= 0) {
