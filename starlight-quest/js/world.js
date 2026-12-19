@@ -6,6 +6,8 @@
 // ============================================================================
 
 import * as THREE from 'three';
+import { workshop } from './toyWorkshop.js?v=20261028r3';
+import { library } from './library.js?v=20261028r3';
 import { skyView } from './skyview.js?v=20261028r3';
 import { Input } from './input.js?v=20261028r3';
 import { OUTFIT } from './save.js?v=20261028r3';
@@ -174,6 +176,8 @@ function buildPrincess(opts, tagId) {
   add(new THREE.Mesh(armGeo, skin), 0.56, 1.05, 0).rotation.z = -0.25;
   const hands = G('hand', () => new THREE.SphereGeometry(0.1, 10, 8));
   for (const sign of [-1, 1]) add(new THREE.Mesh(hands, skin), sign * 0.5, 0.81, 0);
+  // Split just the waving arm out of the skin batch, keeping its tap id.
+  const waving = tagId === 'belle' ? new Set([group.children.at(-3),group.children.at(-1)]) : null;
   const neck = group.children.length;
   // Head
   add(new THREE.Mesh(G('head', () => new THREE.SphereGeometry(0.32, 28, 18)), skin), 0, 1.86, 0);
@@ -282,7 +286,7 @@ function buildPrincess(opts, tagId) {
   for (const part of hitMeshes) {
     const m = part.material;
     const painted = m === skin || m === blushMat || m === eyeMat || m === glintMat || m === smileMat;
-    const key = painted ? skin : m;
+    const key = waving?.has(part) ? waving : painted ? skin : m;
     if (!batches.has(key)) batches.set(key, makeMerger(THREE));
     part.matrixWorld.decompose(transform.position, transform.quaternion, transform.scale);
     const { position: p, rotation: r, scale: s } = transform;
@@ -292,12 +296,18 @@ function buildPrincess(opts, tagId) {
   group.clear();
   hitMeshes.length = 0;
   for (const [material, batch] of batches) {
-    const m = material === skin ? skin.clone() : material;
-    if (material === skin) {
+    const isSkin = material === skin || material === waving;
+    const m = isSkin ? skin.clone() : material;
+    if (isSkin) {
       m.color.setHex(0xffffff);
       m.vertexColors = true;
     }
-    add(new THREE.Mesh(batch.build(), m), 0, 0, 0);
+    const merged = add(new THREE.Mesh(batch.build(), m), 0, 0, 0);
+    if (material === waving) {
+      merged.position.set(.52,1.28,0);
+      merged.geometry.translate(-.52,-1.28,0);
+      group.userData.arm = merged;
+    }
   }
   group.scale.setScalar(PRINCESS_SCALE);
   return { group, hitMeshes, dressMat, tiaraGemMat };
@@ -777,12 +787,13 @@ export function createWorld(container, hooks) {
     c.fillStyle = wash;
     c.fillRect(0, 0, 128, 128);
   }, 128);
+  const kit = workshop(THREE, makeCanvasSprite);
   const landTint = { library: 0xeadfff, frostfall: 0xf0f7ff, meadow: 0xd3f0b2, village: 0xffe8c6 };
   Object.entries(LANDS).forEach(([id, land]) => {
     const cx = Math.cos(land.angle) * LAND_DIST;
     const cz = Math.sin(land.angle) * LAND_DIST;
     landCenters[id] = new THREE.Vector3(cx, 0, cz);
-    const discMat = pastel(landTint[id]);
+    const discMat = id === 'library' ? kit.finish('velvet', {color:0x8ac5a7}) : pastel(landTint[id]);
     discMat.map = border;
     discMat.emissive.set(landTint[id]); discMat.emissiveIntensity = 0.15; // soft self-glow so tints read in shade
     const disc = new THREE.Mesh(new THREE.CircleGeometry(10.5, 36), discMat);
@@ -842,15 +853,17 @@ export function createWorld(container, hooks) {
     landPads[GLEN.land] = new THREE.Vector3(gg.pad.x, 0, gg.pad.z);
   }
 
+  const nook = library(THREE, kit, makeCanvasSprite, scene, landCenters.library);
   // ---- (1) Whispering Library: book-tree woods -----------------------------
   {
     const c = landCenters.library;
     const trunkGeo = new THREE.CylinderGeometry(0.35, 0.5, 3.2, 8);
-    const trunkMat = pastel(0xb36942);
+    const trunkMat = kit.finish('wood',{color:0xb36942,vertexColors:true});
+    kit.bake(trunkGeo);
     trunkMat.map = paint.wood;
-    trunkMat.userData.finish = 'wood';
+
     const bookGeo = new THREE.BoxGeometry(0.9, 1.2, 0.28);
-    const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    const bookMat = kit.finish('fabric');
     const N = 14;
     const LAMPS = 3, STACK_BOOKS = [3, 2, 3];
     // Lamp posts reuse the trunk mesh (thin + short), so they cost no extra draw call
@@ -865,8 +878,8 @@ export function createWorld(container, hooks) {
       cp.setXYZ(i,x*f,y*f*1.06,z*f);
     }
     crown.computeVertexNormals();
-    const canopies = new THREE.InstancedMesh(crown, pastel(0xffffff), N);
-    canopies.material.userData.finish = 'leaf';
+    const canopies = new THREE.InstancedMesh(kit.bake(crown), kit.finish('velvet',{vertexColors:true}), N);
+
     const dummy = new THREE.Object3D();
     const palette = [0xff6b8a, 0x60a5fa, 0xffd34d, 0x6ee7a8, 0xb982f4, 0xff9e57];
     const col = new THREE.Color();
@@ -881,7 +894,7 @@ export function createWorld(container, hooks) {
       // Round storybook canopy, alternating soft teal and lavender
       dummy.position.set(x, 4, z); dummy.rotation.set(0, i, 0); dummy.updateMatrix();
       canopies.setMatrixAt(i, dummy.matrix);
-      canopies.setColorAt(i, col.setHex(i % 2 ? 0xc9b3f2 : 0x8fd6c4));
+      canopies.setColorAt(i, col.setHex([0xff9f72, 0x66c7a2, 0xf47d96, 0xaa88de][i % 4]));
       // 2 tilted books tucked against the canopy
       for (let b = 0; b < 2; b++) {
         const ba = i * 1.3 + b * Math.PI;
@@ -1640,7 +1653,7 @@ export function createWorld(container, hooks) {
   const addShadow = (radius) => {
     const sh = new THREE.Mesh(
       G('blobShadow', () => new THREE.CircleGeometry(1, 24)),
-      M('blobShadow', () => new THREE.MeshBasicMaterial({ color: 0x1a1030, map: contact, transparent: true, opacity: 0.58, depthWrite: false }))
+      new THREE.MeshBasicMaterial({ color: 0x1a1030, map: contact, transparent: true, opacity: 0.58, depthWrite: false })
     );
     sh.rotation.x = -Math.PI / 2;
     sh.scale.setScalar(radius * 1.55);
@@ -1648,6 +1661,11 @@ export function createWorld(container, hooks) {
     scene.add(sh);
     return sh;
   };
+  function groundContact(shadow, height, landing) {
+    const lift = Math.min(1, Math.max(0,height) * 1.9);
+    shadow.scale.setScalar(SHADOW_R * 1.55 * (1 - .36*lift + .16*landing));
+    shadow.material.opacity = .39 * (1 - .68*lift);
+  }
   const SHADOW_R = 0.75 * PRINCESS_SCALE;
   // Shortest signed angle from a to b, in (-PI, PI]
   const angleDelta = (a, b) => {
@@ -1688,7 +1706,7 @@ export function createWorld(container, hooks) {
     star.userData.npcId = id;
     npcHitMeshes.push(star);
 
-    npcs[id] = { id, def, group, star, starMat, pad, state: 'available', hopT: -1, baseY: 0, hue: i * 0.27, baseYaw: group.rotation.y, swayPhase: i * 1.7, padGlow: 0 };
+    npcs[id] = { id, def, group, shadow, star, starMat, pad, state: 'available', hopT: -1, baseY: 0, hue: i * 0.27, baseYaw: group.rotation.y, swayPhase: i * 1.7, padGlow: 0 };
   });
 
   // --- Today's star: one gentle marker over the land to visit (not raycast, so taps pass through) ---
@@ -1721,6 +1739,8 @@ export function createWorld(container, hooks) {
   const playerPos = player.position;
   let playerAngle = 0;
   let walkPhase = 0;
+  let stride = 0, startTime = -2, stopTime = -2, wasWalking = false;
+  let waveTime = -2, curtsyTime = -2, noticed = false;
 
   // --- Input -----------------------------------------------------------------
   // All movement + button input flows through js/input.js (keyboard, touch
@@ -1932,6 +1952,8 @@ export function createWorld(container, hooks) {
   }
   // One reaction frame. Pure on its inputs (no allocation): hop + wiggle + expanding sparkle glow,
   // or, under calm motion, only a soft scale pulse and a fixed-size glow fade (no bouncing or turning).
+  // Register last so the new toys cannot displace any existing discoveries.
+  const toys = nook.surprises(addTappable);
   const TAP_GROW = 1.25;
   function tapReact(it, dt) {
     it.t += dt;
@@ -2227,7 +2249,7 @@ export function createWorld(container, hooks) {
 
   // --- Zoe's sparkle trail (W16) ---
   // One pooled Points (24 slots, +1 draw call). Color fades toward black (additive => invisible).
-  const TRAIL_N = 24, TRAIL_LIFE = 0.8, TRAIL_EVERY = 0.05;
+  const TRAIL_N = 24, TRAIL_LIFE = 1.05;
   const trailPos = new Float32Array(TRAIL_N * 3);
   const trailCol = new Float32Array(TRAIL_N * 3);
   const trailBase = new Float32Array(TRAIL_N * 3); // full-brightness color per slot
@@ -2236,7 +2258,16 @@ export function createWorld(container, hooks) {
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
   trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
   const sparkleTrailPoints = new THREE.Points(trailGeo, new THREE.PointsMaterial({
-    map: softDot, size: 0.7, sizeAttenuation: true, vertexColors: true,
+    map: makeCanvasSprite(c => {
+      c.fillStyle = 'white';
+      c.translate(32,32);
+      c.beginPath();
+      for (let j=0;j<10;j++) {
+        const r = j%2 ? 14 : 31;
+        c.lineTo(r*Math.sin(j*Math.PI/5),-r*Math.cos(j*Math.PI/5));
+      }
+      c.fill();
+    }), size: 0.82, sizeAttenuation: true, vertexColors: true,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }));
   sparkleTrailPoints.frustumCulled = false;
@@ -2250,8 +2281,9 @@ export function createWorld(container, hooks) {
     if (calmMotion) return; // fully off: no emit, Points stay hidden
     if (speed > 0.6) {
       trailTimer += dt;
-      while (trailTimer >= TRAIL_EVERY) {
-        trailTimer -= TRAIL_EVERY;
+      const spacing = scene.userData.low ? .11 : .065;
+      while (trailTimer >= spacing) {
+        trailTimer -= spacing;
         const i = trailNext; trailNext = (trailNext + 1) % TRAIL_N; // recycle oldest slot
         trailAge[i] = 0;
         trailPos[i * 3] = playerPos.x + (rand() - 0.5) * 0.45;
@@ -2613,6 +2645,23 @@ export function createWorld(container, hooks) {
     player.rotation.y += angleDelta(player.rotation.y, playerAngle) * (1 - Math.exp(-12 * dt));
     player.position.y = calmMotion ? 0 : Math.abs(Math.sin(walkPhase)) * 0.09 * Math.min(1, speed / 3);
     playerShadow.position.set(playerPos.x, 0.05, playerPos.z);
+    // Pose only. World-space velocity, facing, stride and hit tests stay authoritative.
+    if (moving !== wasWalking) {
+      if (moving) startTime = t; else stopTime = t;
+      wasWalking = moving;
+    }
+    stride += (Math.min(1, speed/5) - stride) * (1 - Math.exp(-16*dt));
+    const lift = Math.abs(Math.sin(walkPhase));
+    const brace = Math.sin(Math.PI * Math.min(1, (t-startTime)/.16));
+    const settle = Math.exp(-10*(t-stopTime))*Math.sin((t-stopTime)*25);
+    const squash = calmMotion ? 0 : stride*(.071*lift-.048) - .05*brace - .105*settle;
+    player.userData.pose = squash;
+    player.rotation.x = calmMotion ? 0 : stride*.09 - .14*brace + .06*settle;
+    groundContact(playerShadow, player.position.y, Math.max(0,-squash*12));
+    const close = Math.hypot(playerPos.x,playerPos.z+23) < 17;
+    nook.details.visible = close;
+    nook.inlay.visible = !scene.userData.low;
+    for (const toy of toys) toy.visible = close;
     sparkleTrail(dt, speed);
     buddyUpdate(dt, t);
 
@@ -2652,7 +2701,7 @@ export function createWorld(container, hooks) {
     camera.lookAt(lookTarget);
 
     // ---- NPC stars: bob + spin; gold breath when done ----
-    for (const npc of Object.values(npcs)) {
+    for (const npc of residents) {
       npc.star.position.y = 3.1 * PRINCESS_SCALE + Math.sin(t * 2 + npc.hue * 6) * 0.22;
       npc.star.rotation.y = t * 1.2;
       if (npc.state === 'done' && !stillStars) {
@@ -2661,8 +2710,18 @@ export function createWorld(container, hooks) {
         npc.starMat.color.set(GOLD).lerp(PULSE_WHITE, breath * 0.18);
       }
       // Idle sway; turn toward Zoe when she is in talk range, brighten the pad
-      const near = Math.hypot(playerPos.x - npc.group.position.x, playerPos.z - npc.group.position.z) < NPC_INTERACT_DIST;
-      const yaw = near || npc === focusNpc
+      const distance = Math.hypot(playerPos.x - npc.group.position.x, playerPos.z - npc.group.position.z);
+      const near = distance < NPC_INTERACT_DIST;
+      if (npc.group.userData.arm && !calmMotion) {
+        if (!noticed && distance < 7) { waveTime = t; noticed = true; }
+        if (distance > 9) noticed = false;
+        const w = Math.min(1,(t-waveTime)/1.3);
+        const dip = Math.sin(Math.PI*Math.min(1,(t-curtsyTime)/.78))**2;
+        npc.group.userData.arm.rotation.z = (2.05+.34*Math.sin(6*Math.PI*w))*Math.sin(Math.PI*w)**.6;
+        npc.group.userData.pose = -.115*dip;
+        npc.group.rotation.x = dip*.19;
+      }
+      const yaw = near || npc === focusNpc || (npc.group.userData.arm && noticed)
         ? Math.atan2(playerPos.x - npc.group.position.x, playerPos.z - npc.group.position.z)
         : npc.baseYaw;
       npc.group.rotation.y += angleDelta(npc.group.rotation.y, yaw) * (calmMotion ? 1 : 1 - Math.exp(-5 * dt));
@@ -2678,6 +2737,9 @@ export function createWorld(container, hooks) {
         npc.group.position.y = k < 1.2 ? Math.abs(Math.sin(k * 8)) * 0.5 * (1 - k / 1.4) : 0;
         if (k >= 1.4) { npc.hopT = -1; npc.group.position.y = 0; }
       }
+      const hop = npc.hopT;
+      const landing = hop >= 0 && !calmMotion ? Math.max(0,1-npc.group.position.y*7)*(1-hop/1.4) : 0;
+      groundContact(npc.shadow, npc.group.position.y, landing);
     }
 
     // ---- Today's star: slow bob + spin (still under calm motion) ----
@@ -2861,7 +2923,7 @@ export function createWorld(container, hooks) {
     setCastleCrown(visible) { castleCrown.visible = !!visible; },
     // Frame Zoe + one princess for a conversation; unfocus returns to the normal follow.
     focus(npcId) { if (npcs[npcId]) { focusNpc = npcs[npcId]; camSnap = calmMotion; clearTrail(); } },
-    unfocus() { if (focusNpc) { focusNpc = null; camSnap = calmMotion; } },
+    unfocus() { if (focusNpc === npcs.belle) curtsyTime = simTime; if (focusNpc) { focusNpc = null; camSnap = calmMotion; } },
     celebrate,
     setNPCState,
     setOutfit,

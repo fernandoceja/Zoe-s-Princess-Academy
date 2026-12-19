@@ -960,9 +960,17 @@ export const App: React.FC = () => {
         onPauseRequest() {
           handleTogglePause();
         },
-        onWorldTap() {
+        onWorldTap(kind: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
-          SoundFX.chime();
+          if (kind === 'toy-mushroom') {
+            SoundFX.soft(392, .15, .11);
+            SoundFX.soft(659, .13, .15, .08);
+          } else if (kind === 'toy-bell') {
+            SoundFX.soft(880, .21, .75);
+            SoundFX.soft(1318, .07, .56, .05);
+          } else if (kind === 'toy-flower') {
+            [523,659,784,1047].forEach((hz,i) => SoundFX.soft(hz,.12,.26,i*.09));
+          } else SoundFX.chime();
         },
         onGateTap() {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;

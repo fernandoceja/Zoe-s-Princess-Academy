@@ -7,6 +7,8 @@ export function skyView({ camera, scene, renderer, draw, calm, low, project }) {
   const mist = scene.fog.near, haze = scene.fog.far;
   const shadows = renderer.shadowMap.autoUpdate;
   const hidden = [];
+  const closeOnly = scene.children.filter(o => o.visible && o.userData.closeOnly);
+  for (const o of closeOnly) o.visible = false;
   const clamp = (v, limit) => Math.max(-limit, Math.min(limit, v));
   let x = 0, z = 0, zoom = 1, tx = 0, tz = 0, scale = 1;
   let height = 1, span = 1, frame = 0, last = 0, progress = 0;
@@ -37,6 +39,7 @@ export function skyView({ camera, scene, renderer, draw, calm, low, project }) {
     closed = true;
     cancelAnimationFrame(frame);
     simplify(false);
+    for (const o of closeOnly) o.visible = true;
     camera.position.copy(home);
     camera.quaternion.copy(rotation);
     camera.near = near;

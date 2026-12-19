@@ -370,7 +370,7 @@ function makeFx(renderer, scene, camera, render) {
     }
     if (m.isMeshStandardMaterial) {
       finishProp(m, U.time);
-      if (m.vertexColors) patchWater(m, false);
+      if (m.vertexColors && !m.userData.workshop) patchWater(m, false);
       else if (o.userData.mirror) patchWater(m, true, mirror, o);
     }
   }
@@ -384,6 +384,7 @@ function makeFx(renderer, scene, camera, render) {
     const p = PRESETS[next] || PRESETS.high;
     const shadowsChanged = level === null || PRESETS[level].shadows !== p.shadows || PRESETS[level].softShadows !== p.softShadows;
     level = next;
+    scene.userData.low = next === 'low';
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = EXPOSURE;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -459,6 +460,12 @@ function makeFx(renderer, scene, camera, render) {
     }
     if (sun) sun.color.copy(keyLight).lerp(mood.horizon, 0.32);
     U.rimColor.value.copy(mood.horizon).lerp(tmpC.set(0xffefd0), 0.45);
+    // A pool of late sunlight around the Library. Zero weight outside its approach.
+    const warmth = 1 - THREE.MathUtils.smoothstep(Math.hypot(px,pz+23), 7, 15);
+    renderer.toneMappingExposure = EXPOSURE + .055*warmth;
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0xffbe91),.38*warmth);
+    if (sun) sun.color.lerp(tmpC.set(0xffd498),.68*warmth);
+    U.rimColor.value.lerp(tmpC.set(0xffe2ab),warmth);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -503,6 +510,12 @@ function makeFx(renderer, scene, camera, render) {
       if (still) { g.scale.setScalar(c.base); if (c.player) g.rotation.z = 0; continue; }
       const s = Math.sin(t * 2.1 + c.phase);
       g.scale.set(c.base * (1 - 0.006 * s), c.base * (1 + 0.016 * s), c.base * (1 - 0.006 * s));
+      const pose = g.userData.pose || 0;
+      if (pose) {
+        g.scale.y *= 1 + pose;
+        g.scale.x *= 1 - pose/2;
+        g.scale.z *= 1 - pose/2;
+      }
       if (c.player) {
         const rest = Math.min(1, Math.max(0, (c.restT - 0.4) / 0.8));
         g.rotation.z = Math.sin(t * 1.5) * 0.028 * rest;
