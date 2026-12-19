@@ -6,6 +6,7 @@
 // ============================================================================
 
 import * as THREE from 'three';
+import { skyView } from './skyview.js?v=20261028r3';
 import { Input } from './input.js?v=20261028r3';
 import { OUTFIT } from './save.js?v=20261028r3';
 import { NPC_ORDER } from './quests.js?v=20261028r3';
@@ -2501,6 +2502,7 @@ export function createWorld(container, hooks) {
   const residents = Object.values(npcs);
 
   // --- Resize ------------------------------------------------------------------
+  let overview = null;
   const onResize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -2508,7 +2510,8 @@ export function createWorld(container, hooks) {
     camera.aspect = w / h;
     frameForAspect(camera.aspect);
     camera.updateProjectionMatrix();
-    if (worldPaused) drawWorld(); // keep the frozen frame correct behind the card
+    if (overview) overview.resize();
+    else if (worldPaused) drawWorld(); // keep the frozen frame correct behind the card
   };
   const layout = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onResize);
   layout?.observe(container);
@@ -2823,6 +2826,7 @@ export function createWorld(container, hooks) {
 
   // --- Dispose -----------------------------------------------------------------
   function dispose() {
+    overview?.dispose();
     disposed = true;
     cancelAnimationFrame(rafId);
     clearInterval(padPollTimer);
@@ -2869,6 +2873,12 @@ export function createWorld(container, hooks) {
     clearTrail,
     freezeTrail(on) { trailFrozen = !!on; },
     getPlayerXZ,
+    openSky(low, project) {
+      pauseRendering();
+      const view = skyView({ camera, scene, renderer, draw: drawWorld, calm: calmMotion, low, project });
+      overview = view;
+      return { ...view, dispose() { view.dispose(); overview = null; } };
+    },
     setClockTime,
     pause: pauseRendering,
     resume: resumeRendering,

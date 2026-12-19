@@ -90,6 +90,11 @@ export function esWord(label) {
 // --- Whole sentences ------------------------------------------------------------------------------
 // Exact sentences (the stories, the screens, praise). Keys are English as shown; values are 1st-grade Spanish.
 export const ES_EXACT = {
+  '🦅 Bird’s-eye view': '🦅 Vista desde el cielo',
+  '← Back to Zoe': '← Volver con Zoe',
+  'All': 'Todo',
+  'Drag to explore · Pinch to zoom · Tap a land': 'Arrastra para explorar · Pellizca para acercar · Toca una tierra',
+  'Drag to explore · Scroll to zoom · Tap a land': 'Arrastra para explorar · Usa la rueda para acercar · Toca una tierra',
   'Drag the crown to walk': 'Arrastra la corona para caminar',
   'The flowers mark the edge.': 'Las flores marcan el borde.',
   'Walk along them!': '¡Camina a su lado!',
