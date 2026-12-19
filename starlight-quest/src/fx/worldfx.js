@@ -466,6 +466,11 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffbe91),.38*warmth);
     if (sun) sun.color.lerp(tmpC.set(0xffd498),.68*warmth);
     U.rimColor.value.lerp(tmpC.set(0xffe2ab),warmth);
+    // Honey-coloured fill at the meadow entrance, using the existing lights.
+    const honey = 1 - THREE.MathUtils.smoothstep(Math.hypot(px,pz-23), 7, 15);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0xffce88), .32*honey);
+    if (sun) sun.color.lerp(tmpC.set(0xffe2a8), .55*honey);
+    U.rimColor.value.lerp(tmpC.set(0xffec91), honey);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();

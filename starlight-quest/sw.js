@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v70-workshop';
+const CACHE_VERSION = 'v71-sunwheel';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -31,6 +31,7 @@ const PRECACHE_URLS = [
   './js/isle.js?v=20261028r3',
   './js/ladder.js?v=20261028r3',
   './js/library.js?v=20261028r3',
+  './js/sunwheel.js?v=20261028r3',
   './js/toyWorkshop.js?v=20261028r3',
   './js/skyview.js?v=20261028r3',
   './js/main.js?v=20261028r3',
