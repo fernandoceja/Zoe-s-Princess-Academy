@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v68-roam';
+const CACHE_VERSION = 'v69-sky';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -30,6 +30,7 @@ const PRECACHE_URLS = [
   './js/input.js?v=20261028r3',
   './js/isle.js?v=20261028r3',
   './js/ladder.js?v=20261028r3',
+  './js/skyview.js?v=20261028r3',
   './js/main.js?v=20261028r3',
   './js/padnav.js?v=20261028r3',
   './js/portrait-belle.js?v=20261028r3',

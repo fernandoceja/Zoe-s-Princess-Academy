@@ -1130,7 +1130,7 @@ export const App: React.FC = () => {
       )}
 
       {mapOpen && (
-        <KingdomMap doneIds={doneLands} todayStar={todayStar} player={mapPlayer} onPick={pickKingdom} onClose={closeMap} />
+        <KingdomMap world={worldRef.current} doneIds={doneLands} todayStar={todayStar} player={mapPlayer} onPick={pickKingdom} onClose={closeMap} />
       )}
 
       {tapMark && <span key={tapMark.id} className="zsq-touch" aria-hidden="true"
@@ -1140,7 +1140,7 @@ export const App: React.FC = () => {
           onClick={() => leaveAdventure(false)}>← Later</button>
       )}
       {/* Toast Notification */}
-      {toastMsg && (
+      {toastMsg && !mapOpen && (
         <div className="zsq-toast fixed inset-x-0 mx-auto text-center break-words z-50 pointer-events-none">
           <div className="bg-amber-400 text-amber-950 font-black text-sm sm:text-base px-5 py-2.5 rounded-full border-2 border-white shadow-lg">
             {toastMsg}

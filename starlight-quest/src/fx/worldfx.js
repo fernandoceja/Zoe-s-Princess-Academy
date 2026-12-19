@@ -590,7 +590,7 @@ export function installWorldFx() {
       try { h(frame); } catch (e) { /* a hook must not break the frame */ }
     }
     renderer.render = function zsqRender(scene, camera) {
-      if (busy || !scene || !scene.isScene || !camera || !camera.isPerspectiveCamera || renderer.getRenderTarget()) {
+      if (busy || camera?.userData?.skyMap || !scene || !scene.isScene || !camera || !camera.isPerspectiveCamera || renderer.getRenderTarget()) {
         return orig.call(renderer, scene, camera);
       }
       busy = true;
