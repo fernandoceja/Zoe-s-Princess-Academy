@@ -13,6 +13,7 @@
  * No network, no new assets: every effect is procedural.
  */
 import * as THREE from 'three';
+import { installPearls, coveLight } from './pearl.js';
 import { installVillage } from './slipper.js';
 import { batchScenery, sparkleCuller } from './scenery.js';
 import { finishPaint, finishProp, skyPaint, starDust, MIRROR, pondMirror, toyLens } from './toy.js';
@@ -487,6 +488,11 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffb5a0), .36*village);
     if (sun) sun.color.lerp(tmpC.set(0xffd195), .5*village);
     U.rimColor.value.lerp(tmpC.set(0xffedbc), village);
+    // Warm shell light with cool bounce off the shallows.
+    const pearl = coveLight(px, pz);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0x92e3d7), .39*pearl);
+    if (sun) sun.color.lerp(tmpC.set(0xffcd96), .55*pearl);
+    U.rimColor.value.lerp(tmpC.set(0xffebc1), pearl);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -522,6 +528,7 @@ function makeFx(renderer, scene, camera, render) {
     U.time.value = still ? 0 : t;
     U.water.value = still ? 0 : PRESETS[level].water;
     updateMood(dt);
+    pearlFx?.update(player?.group.position,dt,still);
     villageFx?.update(player?.group.position,dt,still);
 
     for (const c of characters) {
@@ -588,12 +595,13 @@ function makeFx(renderer, scene, camera, render) {
 
   batchScenery(scene);
   const villageFx = installVillage(scene);
+  const pearlFx = installPearls(scene);
   scan();
   setupLights();
   apply(effectiveLevel(state.choice, state.autoDropped));
 
   return {
-    villageFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
+    villageFx, pearlFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
     get guard() { return guard; },
     // Parent Corner picked a level again: a fresh guard, so Auto can drop to Low again later.
     rearm() { guard = makeFpsGuard(); },
@@ -680,4 +688,5 @@ export function installWorldFx() {
     }
   } catch (e) { /* no window */ }
 }
+export function coveCheer() { state.fx?.pearlFx?.celebrate(); }
 export function villageCheer() { state.fx?.villageFx?.celebrate(); }
