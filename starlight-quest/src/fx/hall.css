@@ -137,3 +137,57 @@
     display: none;
   }
 }
+.hall-fitting {
+  left: auto;
+  right: 12px;
+  transform: none;
+  bottom: calc(max(30px, env(safe-area-inset-bottom)) + 66px);
+  background: linear-gradient(#fff5ec, #ffb7da);
+  font-size: 1rem;
+}
+.hall-praise {
+  position: fixed;
+  z-index: 28;
+  pointer-events: none;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff9e4;
+  color: #792653;
+  border: 3px solid #ffcd72;
+  padding: 9px 16px;
+  border-radius: 26px;
+  white-space: nowrap;
+  font-weight: 900;
+}
+.hall-praise::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  border: 6px solid transparent;
+  border-top: 10px solid #fff9e4;
+  border-bottom: 0;
+}
+@media (max-width: 480px), (max-height: 550px) {
+  .hall-fitting {
+    bottom: calc(max(30px, env(safe-area-inset-bottom)) + 126px);
+    font-size: 0.86rem;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+}
+@media (min-width: 620px) and (max-height: 550px) {
+  .hall-fitting {
+    bottom: 8px;
+    right: calc(50% - 194px);
+    min-height: 39px;
+  }
+  .hall-passage {
+    left: calc(50% - 174px);
+    right: auto;
+    bottom: 8px;
+    min-height: 39px;
+    font-size: 0.9rem;
+  }
+}

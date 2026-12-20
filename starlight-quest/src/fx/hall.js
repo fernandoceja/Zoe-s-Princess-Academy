@@ -1,3 +1,4 @@
+import { fittings, stepDressing, swatches } from './dressing.js';
 import { atGate, atPassage, guests, hallTargets, stepHall, stepTea, teaTargets } from '../flow/hallWalk.js';
 import * as T from '../three.js';
 import { CASTLE_POS } from '../../js/worldmap.js?v=20261028r3';
@@ -24,6 +25,12 @@ const music = {
   cupcake: [784, 1047, 1318],
   bell: [1568, 1047, 784, 659, 784, 880, 988, 1047, 1318, 1047, 784, 659, 784, 1047, 1318, 1568],
   mirror: [784, 1047],
+  vanity: [1047, 1568, 2093],
+  stool: [523, 784],
+  turn: [659, 784, 1047, 1318],
+  jewel: [1318, 1568, 2093],
+  slippers: [784, 988, 1175, 988, 1568],
+  music: [523, 659, 784, 1047, 988, 784, 659, 784, 1047, 1318, 1568],
 };
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -37,7 +44,8 @@ export function installHall(world, container, input, sound, ui) {
     from = home.clone(),
     seat = new T.Vector3(0, 1.31, -3.04);
   const elapsed = {};
-  let tea = false,
+  let dress = false,
+    tea = false,
     glide = null,
     serving = -1;
   let frame,
@@ -87,6 +95,7 @@ export function installHall(world, container, input, sound, ui) {
     cancelAnimationFrame(raf);
     container.style.opacity = '';
     glide = null;
+    art?.dressing.reset();
     inside = false;
     ui.inside(false);
     ui.transition(false);
@@ -142,6 +151,8 @@ export function installHall(world, container, input, sound, ui) {
         artKey = key;
       }
       art.zoe.rotation.y = 0;
+      dress = false;
+      art.studio.visible = false;
       tea = false;
       art.hall.visible = true;
       art.salon.visible = false;
@@ -156,24 +167,29 @@ export function installHall(world, container, input, sound, ui) {
   }
   function stand() {
     sitting = false;
-    pos.set(0, 0.12, -1.28);
+    if (dress) pos.set(1, 0.12, 1.05);
+    else pos.set(0, 0.12, -1.28);
   }
-  function cross() {
+  function cross(toStudio = false) {
     if (glide || transition || !inside || ui.blocked()) return;
-    glide = { start: now, destination: !tea };
-    tune(tea ? 'hall' : 'tea');
+    glide = { start: now, destination: !tea && !dress, right: dress || toStudio, swapped: false };
+    tune(tea || dress ? 'hall' : toStudio ? 'mirror' : 'tea');
   }
   function slide(still) {
     if (!glide) return 0;
-    const { start, destination } = glide;
+    const { start, destination, right } = glide;
     const t = still ? 1 : Math.min(1, (now - start) / 0.59);
-    if (t >= 0.5 && destination !== tea) {
-      tea = destination;
-      art.hall.visible = !tea;
+    if (t >= 0.5 && !glide.swapped) {
+      glide.swapped = true;
+      art.dressing.reset();
+      dress = destination && right;
+      tea = destination && !right;
+      art.studio.visible = dress;
+      art.hall.visible = !destination;
       art.salon.visible = tea;
-      ui.tea(tea);
+      ui.room(dress ? 'dress' : tea ? 'tea' : 'hall');
       sitting = false;
-      pos.set(tea ? 4.02 : -4.02, 0.12, 3.57);
+      pos.set((right ? -1 : 1) * (destination ? 4.02 : -4.02), 0.12, 3.57);
       art.zoe.rotation.y = 0;
       for (const key in elapsed) delete elapsed[key];
     }
@@ -181,13 +197,20 @@ export function installHall(world, container, input, sound, ui) {
     const edge = Math.abs(2 * t - 1);
     container.style.opacity = t === 1 ? '' : String(Math.min(1, edge * 2));
     if (t === 1) glide = null;
-    return (tea ? 1 : -1) * 4 * (1 - edge) ** 2;
+    return (right ? -1 : 1) * (tea || dress ? 1 : -1) * 4 * (1 - edge) ** 2;
   }
   function play(id) {
     if (id === 'outside') return leave();
     if (id === 'tea' || id === 'hall') return cross();
-    if (id === 'mirror') return ui.wardrobe();
-    if (id === 'throne') {
+    if (id === 'mirror') return cross(true);
+    if (id === 'vanity') ui.praise();
+    if (id in swatches) {
+      art.dressing.tryOn(id);
+      id = 'turn';
+      delete elapsed.turn;
+    }
+    if (id === 'throne' || id === 'stool') {
+      seat.set(...(dress ? [1, 1.23, -0.72] : [0, 1.31, -3.04]));
       if (sitting) return stand();
       sitting = true;
       sitTime = now;
@@ -220,7 +243,7 @@ export function installHall(world, container, input, sound, ui) {
     if (transition || glide || !art) return;
     let best = 1,
       id;
-    for (const [key, target] of Object.entries(tea ? teaTargets : hallTargets)) {
+    for (const [key, target] of Object.entries(dress ? fittings : tea ? teaTargets : hallTargets)) {
       const score =
         dist(project(target)) / Math.max(29, (target[3] * rect.width) / (camera.right - camera.left));
       if (score < best) {
@@ -246,11 +269,12 @@ export function installHall(world, container, input, sound, ui) {
       zoe.rotation.y = 0;
     } else if (moving) {
       const step = (dt * 5.8) / Math.max(1, speed);
-      if ((tea ? stepTea : stepHall)(pos, x * step, z * step)) {
+      if ((dress ? stepDressing : tea ? stepTea : stepHall)(pos, x * step, z * step)) {
         leave();
         return;
       }
       if (atPassage(pos, tea)) cross();
+      if (!tea && !dress && x > 0 && pos.x >= 4 && pos.z > 1.7 && pos.z < 4.35) cross(true);
       zoe.rotation.y = Math.atan2(x, z);
     }
     const bounce = still || !moving ? 0 : Math.abs(Math.sin(now * 13));
@@ -265,10 +289,13 @@ export function installHall(world, container, input, sound, ui) {
       !still && sitting && w < 1 ? (2 + 0.38 * Math.sin(6 * Math.PI * w)) * Math.sin(Math.PI * w) ** 0.6 : 0,
     );
     shoes.forEach((shoe, i) => {
+      if (shoe.parent !== (dress ? art.studio : art.hall)) (dress ? art.studio : art.hall).add(shoe);
+      shoe.position.set((dress ? 1 : 0) + (i ? 0.26 : -0.26), dress ? 1.21 : 1.28, dress ? -0.15 : -2.52);
       shoe.visible = sitting && climb > 0.94;
       shoe.rotation.x = still ? 0 : -0.32 + 0.47 * Math.sin(5 * now + i * Math.PI);
     });
     const progress = (key, length) => Math.min(1, (now - (elapsed[key] ?? -20)) / length);
+    if (dress) return art.dressing.update(progress, still, moving);
     if (tea) return teaParty(art.tea, progress, serving, still);
     const pulse = (p) => (p === 1 || still ? 0 : Math.sin(Math.PI * p));
     const march = progress('crown', 4),
@@ -310,9 +337,9 @@ export function installHall(world, container, input, sound, ui) {
           animate(dt, still);
           if (!inside) return;
           const ratio = container.clientWidth / Math.max(1, container.clientHeight);
-          const height = Math.max(16.7, (tea ? 14.6 : 13.6) / ratio),
+          const height = Math.max(16.7, (dress ? 15.1 : tea ? 14.6 : 13.6) / ratio),
             width = height * ratio;
-          const pan = tea ? 0 : Math.max(0, 8.6 - width / 2);
+          const pan = tea || dress ? 0 : Math.max(0, 8.6 - width / 2);
           camera.left = -width / 2;
           camera.right = width / 2;
           camera.top = height / 2;
