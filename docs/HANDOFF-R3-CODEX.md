@@ -192,3 +192,31 @@ Repeat the #175 fixture and five-frame peak protocol above with both assembled s
 Against the published #175 Frostfall values above the changes are 0 / −2, 0 / 0 and −3 / −8. Entry peaks vary with frame timing. No Safari FPS inference. See `starlight-quest/.review/slipper/` for matched Low interiors. The foreground cottage can partly hide the bell from the path.
 
 Node 22.24.0 passed 80 existing scripts plus `tests/slipper_check.mjs` (tap isolation, single batches, gesture and calm resets), 354 clipvoice checks, syntax, both builds and precache. Fernando checks physical Duo Safari after deployment. Wait for his go before another land.
+
+## Royal Hall • 2026-12-19 Pacific
+
+Checked main #176 (`db1bd62`) and live `v74-slipper` before work. #177 game head `9624a27` uses `v75-royalhall` and `app/index-DTq7Z6-D.js`. One room only. The Tea Room, Dressing Room and Star Gallery each require Fernando’s separate go after the Duo review.
+
+- Walk northwest from the plaza to the front of the gold-trimmed doors and tap the handles or Go inside. The wishing star remains a separate toy. No auto-entry. Exit by tapping the sun, walking across it or pressing Outside. There is a 1.15 s cooldown. Intentional reload behavior is the usual outdoor spawn.
+- `src/fx/hall.js` uses the normal input and the engine’s pause and resume API. The same WebGL renderer draws one orthographic scene. The door uses CSS over a paused backdrop. Keep resume on the next animation frame because it submits a draw synchronously. An earlier draft combined the last hall render and the first outdoor one into 160 Low calls.
+- `src/fx/hallArt.js` batches each static finish and gives moving toys their own meshes. Zoe shares outfit materials and has her own skin geometry for waving. The star sockets use the existing completed-land count. The mirror opens the existing wardrobe. No new save fields, awards or engine hashes. A cached playset can be reused until quality or completion count changes.
+- `src/flow/hallWalk.js` contains the interior-only movement limits and tap centers. Sit by tapping the throne, tap the crown to march, then tap the seat again or move. Try the trumpet on the left, the chandelier, the knight on the right and the teapot. Back to Zoe keeps the hall position. Selecting travel releases the room for normal navigation.
+- Node 22.24.0, 82 unique scripts including `tests/royalhall_check.mjs`, clipvoice 354/354, 44 JS syntax checks including FX and hall helpers, both production builds and precache (169 source entries plus 9 shell files). No engine fixture changes.
+
+### Royal Hall profiling
+
+Use the #175 browser instrumentation above with the phone-size settings from `tools/iphone_check.mjs` (430×932 CSS, DPR 2, fixed Low then High, no reduced motion). Count four WebGL draw methods over each whole animation frame. With the same fixture, seed and clock, wait six frames and take the next eight at (0,4), (−11.5,2) and (−11.5,−1.7). Tap Go inside, sample the door overlay and idle scene separately. Tap throne, let the climb finish, reset the peak, tap crown then teapot for overlapping effects, sample the march and exit using Outside. The paused sky view uses the outdoor map. Do not infer Safari FPS from Chromium SwiftShader.
+
+| Peak draws per frame | Low | High | Budget Low / High |
+|---|---:|---:|---|
+| Plaza | 147 | 244 | #176 smoke reference 148 / 245 |
+| Castle approach | 140 | 243 | #176 smoke reference 143 / 252 |
+| Outside, doors | 136 | 236 | — |
+| Door overlay | 21 | 21 | ≤148 / ≤245 |
+| Hall idle | 21 | 21 | 75–105 / 120–165 |
+| Seated parade and tea | 25 | 25 | ≤130 / ≤210 |
+| Leaving, including resumed world | 136 | 236 | ≤148 / ≤245 |
+
+Measured on `81eee6f`. The following game commit only moved the indoor location label out of the map locator, which short landscape layouts hide. Counting the exterior frame immediately before entry also gives 136 / 236 on the phone route. A separate 700×520 DPR 0.72 Low check on the earlier build reached 157 outdoors at the door. Do not substitute a wide outdoor frame for an indoor transition. No additional cuts were needed. Low trims crystal drops and parquet detail in the same batches. No GPU readbacks detected by the harness. Use sustained Duo Safari play for the 30 fps verdict.
+
+The matched outdoor approach and Firebase room, wave, knight, parade and map screenshots are in `starlight-quest/.review/royalhall/`. The portrait shot is from the local phone profile. Live Low completed ten entries, including both door tap methods, all three exit choices, Back to Zoe, flight to Cinderella and an outdoor reload.
