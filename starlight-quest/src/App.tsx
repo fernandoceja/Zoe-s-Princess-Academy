@@ -95,6 +95,8 @@ import { WardrobeModal } from './components/WardrobeModal';
 import { TreasureBookModal } from './components/TreasureBookModal';
 import { ParentCorner, type WeekForm } from './components/ParentCorner';
 import { installWorldFx, villageCheer } from './fx/worldfx.js';
+import { installHall } from './fx/hall.js';
+import './fx/hall.css';
 import { installNav, navApi } from './fx/navfx.js';
 import { installAmbience, startAmbience, hushMusic } from './fx/ambience.js';
 import { applyWeek, resetWeek, applyWords } from './flow/parent.js';
@@ -157,6 +159,14 @@ export const App: React.FC = () => {
   const [paused, setPaused] = useState(false);
   const [flightName, setFlightName] = useState('');
   const [mapOpen, setMapOpen] = useState(false);
+  const hall = useRef<ReturnType<typeof installHall> | null>(null);
+  const [indoors, setIndoors] = useState(false);
+  const [atDoors, setAtDoors] = useState(false);
+  const [entering, setEntering] = useState(false);
+  const gateGlow = useRef<HTMLDivElement>(null);
+  const mapRef = useRef(false);
+  mapRef.current = mapOpen;
+  const mirror = useRef(false);
   const scootRef = useRef<any>(null);   // B4 lantern scoot: { plan, i } while she walks Jasmine's lanterns
   const [scootChip, setScootChip] = useState<string | null>(null);
   const [stopArmed, setStopArmed] = useState(false);   // Stop asks twice, so a stray tap does not end the walk
@@ -305,10 +315,11 @@ export const App: React.FC = () => {
     pausedRef.current = nextPaused;
     setPaused(nextPaused);
     if (!nextPaused && scootRef.current && scootRef.current.pending && phaseRef.current === 'scoot') window.setTimeout(() => arriveLeg(), 0);
+    mirror.current = false;
     setPauseTab('menu');
     // The world keeps running under the pause menu (it delivers the gamepad resume key); see the cover rule at boot.
     // Walking input comes back only where she walks, never under a talk or a question.
-    if (worldRef.current) worldRef.current.setInputEnabled(!nextPaused && walksAfterResume(phaseRef.current));
+    if (worldRef.current && !hall.current?.active) worldRef.current.setInputEnabled(!nextPaused && walksAfterResume(phaseRef.current));
     if (nextPaused) {
       Narrator.stop();
     }
@@ -381,10 +392,11 @@ export const App: React.FC = () => {
   };
   const closeMap = () => {
     setMapOpen(false);
-    worldRef.current?.setInputEnabled(true);
+    worldRef.current?.setInputEnabled(!hall.current?.active);
   };
   const pickKingdom = (npcId: string, mode: 'fly' | 'walk' = 'walk', onArrival?: () => void) => {
     if (navApi.isFlying()) return;
+    hall.current?.leave(true);
     closeMap();
     if (!PRINCESSES[npcId]) return;
     walkingTo.current = null;
@@ -778,6 +790,7 @@ export const App: React.FC = () => {
   };
 
   const leaveAdventure = (title: boolean) => {
+    hall.current?.leave(true);
     Narrator.stop();
     pausedRef.current = false;
     setPaused(false);
@@ -924,7 +937,7 @@ export const App: React.FC = () => {
       // Visual polish layer (lights, shadows, bloom, land moods, idle motion): wraps the renderer before the world draws.
       installWorldFx();
       // Getting around (Nov 17): the guiding sparkle trail to today's princess. Stands still while paused.
-      installNav({ getPhase: () => phaseRef.current, isPaused: () => pausedRef.current, onGem: (id: string) => onPathGem(id),
+      installNav({ getPhase: () => hall.current?.active ? 'castle' : phaseRef.current, isPaused: () => pausedRef.current, onGem: (id: string) => onPathGem(id),
         onCritter: (kind: string) => critterSound(kind) });
       refreshGems(day);
       // Gentle background sound per land (made in code; Parent Corner has Off / Soft / Medium).
@@ -1028,6 +1041,19 @@ export const App: React.FC = () => {
       });
 
       worldRef.current = world;
+      hall.current = installHall(world, containerRef.current, Input, SoundFX, {
+        roam: () => phaseRef.current === 'roam' && !navApi.isFlying(),
+        blocked: () => pausedRef.current || mapRef.current,
+        map: () => mapRef.current,
+        earned: () => Save.data.done?.length || 0,
+        wardrobe: () => { handleTogglePause(); mirror.current = true; openCollection('wardrobe'); },
+        pause: handleTogglePause,
+        failed: () => showToast('Let’s play outside!', 2400, false),
+        near: setAtDoors, inside: setIndoors, transition: setEntering,
+        glow: (x: number, y: number) => {
+          if (gateGlow.current) gateGlow.current.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        },
+      });
       world.setInputEnabled(false);
 
       // Restore world saved state
@@ -1051,7 +1077,7 @@ export const App: React.FC = () => {
         if (!worldRef.current) return;
         const covered = Array.from(document.querySelectorAll(COVER_SELECTOR))
           .some((n) => !n.classList.contains('zsq-hidden') && !n.classList.contains('zsq-leaving'));
-        if (covered) worldRef.current.pause(); else worldRef.current.resume();
+        if (covered || hall.current?.active) worldRef.current.pause(); else worldRef.current.resume();
       };
       coverObserver = new MutationObserver(syncWorldCover);
       coverObserver.observe(document.getElementById('root') || document.body, {
@@ -1069,6 +1095,7 @@ export const App: React.FC = () => {
       document.removeEventListener('visibilitychange', releaseKeys);
       document.removeEventListener('click', tap, true);
       if (coverObserver) coverObserver.disconnect();
+      hall.current?.dispose(); hall.current = null;
       if (worldRef.current) {
         worldRef.current.dispose();
       }
@@ -1111,6 +1138,14 @@ export const App: React.FC = () => {
     <div className="relative w-screen h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden select-none bg-[#1a1033] font-['Nunito',sans-serif]">
       {/* 3D Three.js Canvas Container */}
       <div ref={containerRef} className="storybook-world absolute inset-0 z-0 touch-none" />
+      {entering && <div className="hall-doors"><i/><i/></div>}
+      {!paused && !mapOpen && !entering && gameState === 'roam' && !flightName && (
+        indoors ? <button className="hall-action hall-out" onClick={() => hall.current?.leave()}>🌳 Outside</button>
+          : atDoors && <>
+            <div className="hall-glow" ref={gateGlow} aria-hidden="true"><span>✦ ✦</span></div>
+            <button className="hall-action" onClick={() => hall.current?.enter()}>🏰 Go inside!</button>
+          </>
+      )}
       {/* Drag anywhere on the world to walk (play-test fix 1); the joystick below still works too. */}
       <DragWalk targetRef={containerRef} enabled={(gameState === 'roam' || gameState === 'scoot') && !paused && !mapOpen} />
 
@@ -1144,6 +1179,7 @@ export const App: React.FC = () => {
             todayStarNPC={todayStar}
             nextNPC={todayStar}
             showNext={gameState === 'roam' && !mapOpen}
+            castlePrompt={indoors || atDoors}
             onOpenMap={gameState === 'roam' ? openMap : undefined}
           />
           {(gameState === 'roam' || gameState === 'scoot') && <VirtualJoystick />}
@@ -1158,7 +1194,7 @@ export const App: React.FC = () => {
       )}
 
       {mapOpen && (
-        <KingdomMap world={worldRef.current} doneIds={doneLands} todayStar={todayStar} player={mapPlayer} onPick={pickKingdom} onClose={closeMap} />
+        <KingdomMap indoors={indoors} world={worldRef.current} doneIds={doneLands} todayStar={todayStar} player={mapPlayer} onPick={pickKingdom} onClose={closeMap} />
       )}
 
       {tapMark && <span key={tapMark.id} className="zsq-touch" aria-hidden="true"
@@ -1270,7 +1306,7 @@ export const App: React.FC = () => {
               unlockedMilestones={unlockedMilestones}
               currentOutfit={currentOutfit}
               onSelectOutfit={handleSelectOutfit}
-              onBack={() => setPauseTab('menu')}
+              onBack={() => mirror.current ? handleResume() : setPauseTab('menu')}
             />
           )}
 

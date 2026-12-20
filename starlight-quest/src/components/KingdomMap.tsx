@@ -9,6 +9,7 @@ interface KingdomMapProps {
   world: any;
   doneIds: string[];
   todayStar?: string;
+  indoors?: boolean;
   player: { x: number; z: number };
   onPick: (npc: string, mode: 'fly' | 'walk') => void;
   onClose: () => void;
@@ -17,7 +18,7 @@ interface KingdomMapProps {
 type Land = { npc: string; land: string; center: { x: number; z: number }; pad: { x: number; z: number }; open: boolean };
 
 // The painted map: one inline SVG (ground, paths, castle, Zoe) with a real <button> on every land. No images, nothing to download.
-export const KingdomMap: React.FC<KingdomMapProps> = ({ world, doneIds, todayStar, player, onPick, onClose }) => {
+export const KingdomMap: React.FC<KingdomMapProps> = ({ indoors, world, doneIds, todayStar, player, onPick, onClose }) => {
   const lands: Land[] = kingdomLands();
   const name = (npc: string) => (PRINCESSES as any)[npc]?.landName || npc;
   // A tap picks a land and says its name ("Fly or walk?"); then Fly or Walk. Tapping the same land again flies.
@@ -66,7 +67,8 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ world, doneIds, todaySta
   };
   const armedLand = armed ? lands.find((l) => l.npc === armed) : undefined;
   const todayLand = lands.find((l) => l.npc === todayStar);
-  const zoe = mapPercent(player.x, player.z);
+  const location = indoors ? CASTLE_POS : player;
+  const zoe = mapPercent(location.x, location.z);
   const innerCenters = Object.values(INNER_LAND_ANGLES as Record<string, number>).map((a) => ({ x: Math.cos(a) * LAND_DIST, z: Math.sin(a) * LAND_DIST }));
 
   const choices = armedLand && (
@@ -93,7 +95,7 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ world, doneIds, todaySta
     const camera = world.openSky(getFxStatus().level === 'low', (place: Place, t: number) => {
       el.style.opacity = String(Math.max(0, 5 * t - 4));
       for (const l of lands) place(l.center, pins.current[l.npc]);
-      place(player, crown.current);
+      place(location, crown.current);
     });
     view.current = camera;
     const fingers = new Map<number, PointerEvent>();
@@ -162,7 +164,7 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ world, doneIds, todaySta
             className="sky-pin" aria-label={name(l.npc)} aria-pressed={armed === l.npc}
             onClick={() => pick(l)}><span>{(LAND_ICON as any)[l.land]}</span></button>
         ))}
-        <span ref={crown} className="sky-zoe" aria-label="Zoe is here">👑 Zoe</span>
+        <span ref={crown} className="sky-zoe" aria-label="Zoe is here">{indoors ? '🏰 Zoe is here' : '👑 Zoe'}</span>
       </div>
       <div className="sky-bar">
         <button ref={closeRef} onClick={() => leave(onClose)}>← Back to Zoe</button>
@@ -180,7 +182,7 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ world, doneIds, todaySta
     <div className="zsq-modal-wrap fixed inset-0 z-40 flex items-center justify-center p-3 bg-night/80 backdrop-blur-xs animate-fade-in pointer-events-auto overflow-y-auto"
       role="dialog" aria-modal="true" aria-label={KINGDOM_MAP.heading}>
       <div className="zsq-map-card w-full max-w-3xl my-auto bg-cream rounded-[28px] border-4 border-gold p-3 sm:p-4 shadow-2xl relative">
-        <h2 className="text-center font-title font-extrabold text-xl text-night mb-2">{KINGDOM_MAP.heading}</h2>
+        <h2 className="text-center font-title font-extrabold text-xl text-night mb-2">{KINGDOM_MAP.heading}{indoors && <span className="ml-2 text-base">🏰 Zoe is here</span>}</h2>
         <button className="block mx-auto min-h-[60px] rounded-full px-5 bg-night text-cream text-lg font-black mb-2"
           onClick={() => { setArmed(null); setSky(true); }}>🦅 Bird’s-eye view</button>
         <div className="zsq-map-body grid gap-3 items-center">

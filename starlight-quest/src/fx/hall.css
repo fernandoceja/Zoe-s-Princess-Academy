@@ -1,0 +1,118 @@
+.hall-action {
+  position: fixed;
+  z-index: 29;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(30px, env(safe-area-inset-bottom));
+  min-height: 54px;
+  background: linear-gradient(#ffef9a, #ffc239);
+  color: #462653;
+  font-weight: 900;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  border-radius: 40px;
+  border: 3px solid white;
+  padding: 8px 18px;
+  box-shadow:
+    0 4px #965576,
+    0 7px 16px #65284b44;
+}
+.hall-out {
+  left: auto;
+  right: 12px;
+  transform: none;
+  background: #fff4cc;
+}
+.hall-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.hall-glow span {
+  position: absolute;
+  width: 78px;
+  height: 88px;
+  left: -39px;
+  top: -44px;
+  display: grid;
+  place-items: center;
+  color: white;
+  text-shadow: 0 0 5px gold;
+  background: radial-gradient(#ffcd5466, transparent 68%);
+  animation: hall-twinkle 1s alternate infinite;
+}
+@keyframes hall-twinkle {
+  to {
+    opacity: 0.5;
+    transform: scale(0.82);
+  }
+}
+.hall-doors {
+  position: fixed;
+  inset: 0;
+  perspective: 900px;
+  z-index: 80;
+  display: flex;
+  background: radial-gradient(#fff, #ffdf96);
+  animation: hall-fade 1.08s both;
+}
+.hall-doors i {
+  position: relative;
+  width: 50%;
+  background: linear-gradient(115deg, #883d76, #592348);
+  box-shadow:
+    inset 0 0 0 8px #ffc657,
+    inset 0 0 0 14px #b06087;
+  transform-origin: left;
+  animation: hall-open 0.67s 0.16s ease-in-out both;
+}
+.hall-doors i + i {
+  transform-origin: right;
+  animation-name: hall-right;
+}
+.hall-doors i:before {
+  content: '✦';
+  position: absolute;
+  right: 12%;
+  top: 48%;
+  text-align: center;
+  color: #fffbc9;
+  font: 44px/60px serif;
+  width: 60px;
+  border-radius: 50%;
+  background: radial-gradient(at 35% 20%, #fff6b6, #ed9420);
+  box-shadow: 0 0 30px #ffe698;
+}
+.hall-doors i + i:before {
+  left: 12%;
+}
+@keyframes hall-open {
+  to {
+    transform: rotateY(-97deg);
+  }
+}
+@keyframes hall-right {
+  to {
+    transform: rotateY(97deg);
+  }
+}
+@keyframes hall-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  17%,
+  68% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .hall-doors {
+    animation: hall-fade 0.24s both !important;
+  }
+  .hall-doors i {
+    display: none;
+  }
+}
