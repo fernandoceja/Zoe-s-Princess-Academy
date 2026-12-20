@@ -95,7 +95,7 @@ function bell(a) {
 
 // Rotate only the right sleeve's exposed arm and hand in the existing skin
 // batch. Keep its original raycast mesh and restore from bind pose each time.
-function wavingArm(doll) {
+export function wavingArm(doll) {
   const skin = doll.children.find(m => m.material?.userData.finish === 'skin');
   if (!skin) return () => {};
   const {position:p,normal:n} = skin.geometry.attributes;
