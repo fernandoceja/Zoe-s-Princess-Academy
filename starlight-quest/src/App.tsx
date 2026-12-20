@@ -161,7 +161,13 @@ export const App: React.FC = () => {
   const [mapOpen, setMapOpen] = useState(false);
   const hall = useRef<ReturnType<typeof installHall> | null>(null);
   const [indoors, setIndoors] = useState(false);
-  const [inTeaRoom, setInTeaRoom] = useState(false);
+  const [castleRoom,setCastleRoom]=useState('hall');
+  const [praise,setPraise]=useState(0);
+  useEffect(()=>{
+    if(!praise)return;
+    const end=window.setTimeout(()=>setPraise(0),2500);
+    return ()=>window.clearTimeout(end);
+  },[praise]);
   const [atDoors, setAtDoors] = useState(false);
   const [entering, setEntering] = useState(false);
   const gateGlow = useRef<HTMLDivElement>(null);
@@ -1047,11 +1053,10 @@ export const App: React.FC = () => {
         blocked: () => pausedRef.current || mapRef.current,
         map: () => mapRef.current,
         earned: () => Save.data.done?.length || 0,
-        wardrobe: () => { handleTogglePause(); mirror.current = true; openCollection('wardrobe'); },
         pause: handleTogglePause,
         failed: () => showToast('Let’s play outside!', 2400, false),
-        near: setAtDoors, inside: (active: boolean) => { setIndoors(active); setInTeaRoom(false); },
-        tea: setInTeaRoom, transition: setEntering,
+        near: setAtDoors, inside: (active: boolean) => { setIndoors(active); setCastleRoom('hall'); setPraise(0); },
+        room: setCastleRoom, praise:()=>setPraise(n=>n+1), transition: setEntering,
         glow: (x: number, y: number) => {
           if (gateGlow.current) gateGlow.current.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         },
@@ -1144,8 +1149,13 @@ export const App: React.FC = () => {
       {!paused && !mapOpen && !entering && gameState === 'roam' && !flightName && (
         indoors ? <>
           <button className="hall-action hall-passage" onClick={() => hall.current?.cross()}>
-            {inTeaRoom ? 'Royal Hall →' : '← Tea Room'}
+            {castleRoom==='dress'?'← Royal Hall':castleRoom==='tea'?'Royal Hall →':'← Tea Room'}
           </button>
+          {castleRoom==='hall' && <button className="hall-action hall-fitting" onClick={()=>hall.current?.cross(true)}>👗 Dressing Room →</button>}
+          {castleRoom==='dress' && <>
+            <button className="hall-action hall-fitting" onClick={()=>{handleTogglePause(); mirror.current=true; openCollection('wardrobe');}}>👗 Wardrobe</button>
+            {!!praise && <span role="status" className="hall-praise">You sparkle, Zoe! ✨</span>}
+          </>}
           <button className="hall-action hall-out" onClick={() => hall.current?.leave()}>🌳 Outside</button>
         </>
           : atDoors && <>

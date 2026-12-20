@@ -1,3 +1,4 @@
+import { dressingArt } from './dressing.js';
 // A single cutaway playset. All fixed pieces sharing a finish go into one
 // vertex-coloured batch. Only independently moving parts need a new mesh.
 import * as T from '../three.js';
@@ -241,6 +242,8 @@ export function hallArt(player, earned, high, paint = canvas) {
     glass.oval(0xcff6ff, 5.4 + i * 0.27, 1.92 + i * 0.23, 3.13, 0.064, 0.6, 0.02, -0.46);
   glass.star(cream, 5.09, 2.53, 3.17, 0.25);
   glass.star(cream, 5.81, 2.98, 3.17, 0.13);
+  glass.box(cream, 5.4, 0.14, 3.94, 1.3, 0.07, 0.25);
+  for (const s of [-1, 1]) glass.box(cream, 5.87, 0.15, 3.94 + s * 0.26, 0.8, 0.08, 0.24, s * 0.78);
   // A smiling sentry. His arm and helmet separate for the catch.
   function soldier(c) {
     const a = batch();
@@ -311,11 +314,22 @@ export function hallArt(player, earned, high, paint = canvas) {
     a.oval(gold, 0, -0.45, 0.23, 0.08);
     return a.build(s * 0.26, 1.28, -2.52);
   });
+  const studio = new T.Group();
+  scene.add(studio);
+  studio.visible = false;
+  const dressing = dressingArt((kind) => batch(kind, studio), high, zoe);
+  const floor = batch('wood', studio),
+    enamel = batch('candy', studio),
+    trim = batch('gold', studio);
+  passage(floor, enamel, -1, true);
+  sunExit(enamel, floor, trim);
+  for (const b of [floor, enamel, trim]) b.build();
   scene.add(zoe);
   function dispose() {
     scene.remove(zoe);
     skin?.geometry.dispose();
     tea.dispose();
+    dressing.dispose();
     scene.traverse((o) => o.geometry?.dispose());
     materials.forEach((m) => m.dispose());
   }
@@ -323,6 +337,8 @@ export function hallArt(player, earned, high, paint = canvas) {
     scene,
     hall,
     salon,
+    studio,
+    dressing,
     tea,
     zoe,
     wave,
@@ -352,13 +368,13 @@ function sunExit(glass, wood, brass) {
   }
 }
 
-function passage(wood, trim, sign) {
+function passage(wood, trim, sign, back = false) {
   const x = sign * 5.87;
   wood.oval(plum, x, 0.05, 2.98, 1.32, 0.04, 1.1);
   wood.post(gold, x, 1.1, 2.65, 0.13, 2.2);
   trim.oval(gold, x, 1.94, 2.65, 1.05, 1, 0.16);
   trim.oval(sign < 0 ? 0x249e90 : ruby, x, 1.94, 2.73, 0.95, 0.9, 0.17);
-  if (sign < 0) {
+  if (sign < 0 && !back) {
     trim.oval(cream, x, 1.89, 2.91, 0.48, 0.41, 0.1);
     trim.ring(cream, x + 0.43, 1.96, 2.91, 0.19, 0.07);
     trim.oval(plum, x, 2.15, 3, 0.46, 0.11, 0.07);

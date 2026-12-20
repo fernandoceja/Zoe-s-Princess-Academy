@@ -248,3 +248,31 @@ Repeat the #177 phone protocol on both assembled builds (Chrome 157 ANGLE SwiftS
 | Return including exterior | 136 / 236 | 136 / 236 | ≤148 / ≤245 |
 
 Both indoor idle counts are below the planning ranges. No budget overruns or additional cuts. Outdoor approach variation is not a claimed improvement. The profile counted no page WebGL readbacks; Chrome logged its own ReadPixels performance warnings on both builds.
+
+## Royal Dressing Room • #180 • 2026-12-20 UTC
+
+Fernando accepted #179 on the physical Duo. Verified remote main 01ef734, production v76-royaltea, 83 local scripts, 354 clipvoice checks and a rendered walk to the Hall plus a flight to Belle before editing. #178 is closed and superseded. The Dressing Room game commit 74ee8e7 uses v77-dressing and app/index-Ddrjo0P3.js.
+
+Walk right along the Hall’s front lane, tap the pearl mirror or use Dressing Room. The Wardrobe shortcut now lives in this room and opens the existing collection. Tapping the little dresses swaps only the indoor clone’s satin material. Leaving the room drops the preview. Mirror, tiara box, slipper shelf, stool and bell are toys with no rewards. Walk left to the star, tap it or use Royal Hall. The sun threshold and Outside go outdoors. The map keeps the castle marker, Back to Zoe preserves the room, Fly releases the playset and reloading indoors starts outdoors.
+
+### Matched draw calls
+
+Repeat the #179 phone setup on the assembled site with motion enabled. Count all four WebGL draw methods over whole frames. Sample eight settled Hall frames, tap the mirror at (386,539), count through 30 frames after Royal Hall appears and take 12 idle frames. Tap teal, jewelry, slippers, mirror and bell at (103,364), (102,476), (363,398), (244,350), (341,476). Count at least 24 frames. Repeat after sitting at (244,464) for 18 frames, then open the map and sample bird’s-eye through 1.5 s after pins reach opacity 1.
+
+| Peak calls/frame | Low | High | Low / High budget |
+| --- | ---: | ---: | --- |
+| Plaza | 147 | 244 | #179 was 147 / 244 |
+| Hall | 20 | 20 | #179 was 20 / 20 |
+| Glide | 20 | 20 | One tray visible |
+| Dressing Room idle | 17 | 17 | 85–115 / 135–180 |
+| Bell plus other effects | 22 | 22 | ≤130 / ≤210 |
+| Same while seated | 23 | 23 | ≤130 / ≤210 |
+| Bird’s-eye entry | 148 | 171 | #179 was 151 / 171 |
+
+For the matched outdoor comparison use (0,4), (−11.5,2), (−11.5,−1.7) with six settling and eight sample frames each. Enter the Hall, tap the Tea sign on production or the pearl mirror on the candidate, wait 16 frames after Royal Hall appears, then open bird’s-eye. Approach was 140 / 246 before and 140 / 243 after, door 136 / 236 on both. For aerial entry the #179 production rerun measured 148 / 171. A separate candidate run skipping the intermediate approach and opening the map during the seated party reached 186 / 171. Peaks depend on the frames sampled. No changes to aerial rendering or outdoor code.
+
+Static scenery is batched by finish. One party mesh holds 16 stars on Low or 32 on High. No extra cuts. Chrome SwiftShader is a draw-call check only. Check sustained 30+ FPS, tap comfort at the jewelry box beside the exit sign, and chime timing on Duo before considering another room.
+
+### Checks
+
+84 distinct tests including dressing_check.mjs, 354 clipvoice checks, 70 JS syntax checks using the #179 globs, unchanged engine and both builds. Firebase preview evidence in starlight-quest/.review/dressing/ includes the matched Hall views, toys, return and map. Portrait shots come from the local profile. Wait for Fernando’s Duo verdict and explicit go before Star Gallery.
