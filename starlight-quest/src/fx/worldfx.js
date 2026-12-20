@@ -13,6 +13,7 @@
  * No network, no new assets: every effect is procedural.
  */
 import * as THREE from 'three';
+import { installVoyage, isleLight } from './voyage.js';
 import { installPearls, coveLight } from './pearl.js';
 import { installVillage } from './slipper.js';
 import { batchScenery, sparkleCuller } from './scenery.js';
@@ -493,6 +494,10 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.groundColor.lerp(tmpC.set(0x92e3d7), .39*pearl);
     if (sun) sun.color.lerp(tmpC.set(0xffcd96), .55*pearl);
     U.rimColor.value.lerp(tmpC.set(0xffebc1), pearl);
+    const isle = isleLight(px, pz);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0x66dfcc), .44*isle);
+    if (sun) sun.color.lerp(tmpC.set(0xffce8a), .53*isle);
+    U.rimColor.value.lerp(tmpC.set(0xffe599), isle);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -529,6 +534,7 @@ function makeFx(renderer, scene, camera, render) {
     U.water.value = still ? 0 : PRESETS[level].water;
     updateMood(dt);
     pearlFx?.update(player?.group.position,dt,still);
+    voyageFx?.update(player?.group.position,dt,still);
     villageFx?.update(player?.group.position,dt,still);
 
     for (const c of characters) {
@@ -596,12 +602,13 @@ function makeFx(renderer, scene, camera, render) {
   batchScenery(scene);
   const villageFx = installVillage(scene);
   const pearlFx = installPearls(scene);
+  const voyageFx = installVoyage(scene);
   scan();
   setupLights();
   apply(effectiveLevel(state.choice, state.autoDropped));
 
   return {
-    villageFx, pearlFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
+    villageFx, pearlFx, voyageFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
     get guard() { return guard; },
     // Parent Corner picked a level again: a fresh guard, so Auto can drop to Low again later.
     rearm() { guard = makeFpsGuard(); },
@@ -688,5 +695,6 @@ export function installWorldFx() {
     }
   } catch (e) { /* no window */ }
 }
+export function isleCheer() { state.fx?.voyageFx?.celebrate(); }
 export function coveCheer() { state.fx?.pearlFx?.celebrate(); }
 export function villageCheer() { state.fx?.villageFx?.celebrate(); }

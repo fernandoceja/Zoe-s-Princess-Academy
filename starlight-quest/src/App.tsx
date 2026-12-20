@@ -94,8 +94,9 @@ import { PauseMenu } from './components/PauseMenu';
 import { WardrobeModal } from './components/WardrobeModal';
 import { TreasureBookModal } from './components/TreasureBookModal';
 import { ParentCorner, type WeekForm } from './components/ParentCorner';
+import { islandTunes } from './fx/voyage.js';
 import { seaNotes } from './fx/pearl.js';
-import { installWorldFx, villageCheer, coveCheer } from './fx/worldfx.js';
+import { installWorldFx, villageCheer, coveCheer, isleCheer } from './fx/worldfx.js';
 import { installHall } from './fx/hall.js';
 import './fx/hall.css';
 import { installNav, navApi } from './fx/navfx.js';
@@ -191,6 +192,7 @@ export const App: React.FC = () => {
 
   const [activeNPC, setActiveNPC] = useState<PrincessId | null>(null);
   useEffect(() => {
+    if (activeNPC === 'moana') return () => isleCheer();
     if (activeNPC === 'ariel') return () => coveCheer();
     if (activeNPC === 'cinderella') return () => villageCheer();
   }, [activeNPC]);
@@ -987,7 +989,9 @@ export const App: React.FC = () => {
         },
         onWorldTap(kind: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
-          if (Object.hasOwn(seaNotes, kind)) {
+          if (Object.hasOwn(islandTunes, kind)) {
+            islandTunes[kind as keyof typeof islandTunes].forEach((hz, i) => SoundFX.soft(hz, .1, .34, i * .16));
+          } else if (Object.hasOwn(seaNotes, kind)) {
             seaNotes[kind as keyof typeof seaNotes].forEach((hz, i) => SoundFX.soft(hz, .11, .32, i * .13));
           } else if (kind === 'coach-bell') {
             [988,1318].forEach((hz,i) => SoundFX.soft(hz,.1,.45,i*.23));
