@@ -94,7 +94,7 @@ import { PauseMenu } from './components/PauseMenu';
 import { WardrobeModal } from './components/WardrobeModal';
 import { TreasureBookModal } from './components/TreasureBookModal';
 import { ParentCorner, type WeekForm } from './components/ParentCorner';
-import { installWorldFx } from './fx/worldfx.js';
+import { installWorldFx, villageCheer } from './fx/worldfx.js';
 import { installNav, navApi } from './fx/navfx.js';
 import { installAmbience, startAmbience, hushMusic } from './fx/ambience.js';
 import { applyWeek, resetWeek, applyWords } from './flow/parent.js';
@@ -172,6 +172,9 @@ export const App: React.FC = () => {
   >('menu');
 
   const [activeNPC, setActiveNPC] = useState<PrincessId | null>(null);
+  useEffect(() => {
+    if (activeNPC === 'cinderella') return () => villageCheer();
+  }, [activeNPC]);
   const [interactPrompt, setInteractPrompt] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [daily, setTodayStar] = useState<PrincessId | undefined>(undefined);
@@ -962,7 +965,13 @@ export const App: React.FC = () => {
         },
         onWorldTap(kind: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
-          if (kind === 'toy-mushroom') {
+          if (kind === 'coach-bell') {
+            [988,1318].forEach((hz,i) => SoundFX.soft(hz,.1,.45,i*.23));
+          } else if (kind === 'coach-mouse') {
+            [1047,1568,1047].forEach((hz,i) => SoundFX.soft(hz,.085,.13,i*.13));
+          } else if (kind === 'pumpkin-coach') {
+            [392,494,587,784].forEach((hz,i) => SoundFX.soft(hz,.12,.23,i*.12));
+          } else if (kind === 'toy-mushroom') {
             SoundFX.soft(392, .15, .11);
             SoundFX.soft(659, .13, .15, .08);
           } else if (kind === 'toy-bell') {

@@ -13,6 +13,7 @@
  * No network, no new assets: every effect is procedural.
  */
 import * as THREE from 'three';
+import { installVillage } from './slipper.js';
 import { batchScenery, sparkleCuller } from './scenery.js';
 import { finishPaint, finishProp, skyPaint, starDust, MIRROR, pondMirror, toyLens } from './toy.js';
 import { PRESETS, readQuality, writeQuality, effectiveLevel, makeFpsGuard, moodAt } from '../flow/quality.js';
@@ -482,6 +483,10 @@ function makeFx(renderer, scene, camera, render) {
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffc3ac), .32*frost);
     if (sun) sun.color.lerp(tmpC.set(0xffdbad), .55*frost);
     U.rimColor.value.lerp(tmpC.set(0xffeaca), frost);
+    const village = 1 - THREE.MathUtils.smoothstep(Math.hypot(px+23,pz), 7, 15);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0xffb5a0), .36*village);
+    if (sun) sun.color.lerp(tmpC.set(0xffd195), .5*village);
+    U.rimColor.value.lerp(tmpC.set(0xffedbc), village);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -517,6 +522,7 @@ function makeFx(renderer, scene, camera, render) {
     U.time.value = still ? 0 : t;
     U.water.value = still ? 0 : PRESETS[level].water;
     updateMood(dt);
+    villageFx?.update(player?.group.position,dt,still);
 
     for (const c of characters) {
       const g = c.group;
@@ -581,12 +587,13 @@ function makeFx(renderer, scene, camera, render) {
   }
 
   batchScenery(scene);
+  const villageFx = installVillage(scene);
   scan();
   setupLights();
   apply(effectiveLevel(state.choice, state.autoDropped));
 
   return {
-    renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
+    villageFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
     get guard() { return guard; },
     // Parent Corner picked a level again: a fresh guard, so Auto can drop to Low again later.
     rearm() { guard = makeFpsGuard(); },
@@ -673,3 +680,4 @@ export function installWorldFx() {
     }
   } catch (e) { /* no window */ }
 }
+export function villageCheer() { state.fx?.villageFx?.celebrate(); }
