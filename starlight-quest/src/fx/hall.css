@@ -23,6 +23,27 @@
   transform: none;
   background: #fff4cc;
 }
+.hall-passage {
+  background: linear-gradient(#e4fff2, #91efce);
+  font-size: 1rem;
+  padding-inline: 12px;
+}
+@media (max-width: 480px) {
+  .hall-passage {
+    left: auto;
+    right: 12px;
+    bottom: calc(max(30px, env(safe-area-inset-bottom)) + 67px);
+    transform: none;
+  }
+}
+@media (min-width: 481px) and (max-height: 550px) {
+  .hall-passage {
+    left: auto;
+    right: 12px;
+    bottom: calc(max(30px, env(safe-area-inset-bottom)) + 65px);
+    transform: none;
+  }
+}
 .hall-glow {
   position: absolute;
   top: 0;
