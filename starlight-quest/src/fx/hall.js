@@ -370,7 +370,8 @@ export function installHall(world, container, input, sound, ui) {
           camera.top = height / 2;
           camera.bottom = -height / 2;
           camera.updateProjectionMatrix();
-          const focus = tea && ratio > 0.77 ? 2.84 : ratio > 1 ? 2.16 : 1.45;
+          // Clear the wrapped pause controls above the left star portrait.
+          const focus = gallery && ratio > 0.77 ? 3.57 : tea && ratio > 0.77 ? 2.84 : ratio > 1 ? 2.16 : 1.45;
           camera.position.set(clamp(pos.x * 0.66, -pan, pan) + shift, focus + 13.9, 17);
           camera.lookAt(camera.position.x, focus, 0);
           frame.renderer.render(art.scene, camera);
