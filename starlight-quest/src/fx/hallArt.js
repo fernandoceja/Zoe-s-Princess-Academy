@@ -1,3 +1,4 @@
+import { galleryArt } from './gallery.js';
 import { dressingArt } from './dressing.js';
 // A single cutaway playset. All fixed pieces sharing a finish go into one
 // vertex-coloured batch. Only independently moving parts need a new mesh.
@@ -324,6 +325,17 @@ export function hallArt(player, earned, high, paint = canvas) {
   passage(floor, enamel, -1, true);
   sunExit(enamel, floor, trim);
   for (const b of [floor, enamel, trim]) b.build();
+  const gallery = new T.Group();
+  gallery.visible = false;
+  scene.add(gallery);
+  const stars = galleryArt(
+    (kind) => batch(kind, gallery),
+    high,
+    (wood, glass, trim) => {
+      passage(wood, glass, -1, true);
+      sunExit(glass, wood, trim);
+    },
+  );
   scene.add(zoe);
   function dispose() {
     scene.remove(zoe);
@@ -338,6 +350,8 @@ export function hallArt(player, earned, high, paint = canvas) {
     hall,
     salon,
     studio,
+    gallery,
+    stars,
     dressing,
     tea,
     zoe,

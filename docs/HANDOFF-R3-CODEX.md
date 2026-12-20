@@ -276,3 +276,30 @@ Static scenery is batched by finish. One party mesh holds 16 stars on Low or 32 
 ### Checks
 
 84 distinct tests including dressing_check.mjs, 354 clipvoice checks, 70 JS syntax checks using the #179 globs, unchanged engine and both builds. Firebase preview evidence in starlight-quest/.review/dressing/ includes the matched Hall views, toys, return and map. Portrait shots come from the local profile. Wait for Fernando’s Duo verdict and explicit go before Star Gallery.
+
+## Star Gallery • #181 • 2026-12-20 UTC
+
+Fernando accepted the Dressing Room on Duo and authorized only the final Play Castle room. Verified main 9c29014 and live v77-dressing, a rendered castle walk and flight to Belle, 84 baseline tests and 354 clipvoice checks. The Gallery uses v78-gallery, game head 2706ca1, app/index-BdfsbAV7.js. This completes the four-room scope.
+
+Tap the right-hand star window in the Hall or press Star Gallery. The two portraits twinkle, the telescope brings a star close, the globe spins with its satellite and the bell starts a paper-star celebration. No progress or rewards. A fresh visit clears the toy timers. Walk left to the star sign or use Royal Hall. Outside and the sun leave the castle. Back to Zoe retains the room, Fly leaves it and indoor reloads start outdoors.
+
+### Matched peak draw calls per frame
+
+Repeat the #180 phone profile on v77 production and the assembled candidate, 430×932 CSS pixels, DPR 2, fixed Low then High, October 27 noon, seed 171, same fixture, motion enabled. Count all four draw methods per frame. Use the three outdoor positions above, six settling and eight sample frames each. Enter the Hall, sample eight frames, tap the mirror, wait 16 frames after Royal Hall appears and enter bird’s-eye through 1.5 seconds after pins reach opacity 1. On the candidate return to Zoe, check Tea Room and go back to the Hall. Measure Star Gallery through 30 frames after Royal Hall appears, then 12 idle frames. Tap both portraits, globe, telescope and bell at (83,321), (347,321), (340,426), (94,425), (290,491) and sample for at least 24 more frames.
+
+| View | v77 Low / High | v78 Low / High | Budget Low / High |
+| --- | ---: | ---: | --- |
+| Plaza | 147 / 244 | 147 / 244 | preserve |
+| Approach | 140 / 243 | 139 / 243 | preserve |
+| Door | 136 / 236 | 136 / 236 | preserve |
+| Hall | 20 / 20 | 20 / 20 | preserve |
+| Tea Room (prior documented reference) | 32 / 32 | 32 / 32 | preserve |
+| Dressing Room | 17 / 17 | 17 / 17 | preserve |
+| Bird’s-eye entry | 148 / 171 | 148 / 171 | preserve |
+| Gallery glide | — | 20 / 20 | one visible room |
+| Gallery idle | — | 16 / 16 | 85–115 / 135–180 |
+| All Gallery effects | — | 20 / 20 | ≤130 / ≤210 |
+
+Profiled on 6841773. The only subsequent game change moved the Gallery camera focus for aspect ratios above 0.77 to clear the pause controls. The phone profile uses 0.46. No page readbacks or extra cuts. The one-call approach variation is not a claimed optimization. SwiftShader cannot establish sustained 30+ FPS on Safari.
+
+85 distinct tests including gallery_check.mjs, 354 clipvoice checks, 71 JS syntax checks, engine unchanged and both builds passed. See starlight-quest/.review/gallery/ for production Hall, Firebase preview landscape and local phone profile images. On Duo check short-screen tap comfort, chimes, glide and sustained play. No further room authorized.

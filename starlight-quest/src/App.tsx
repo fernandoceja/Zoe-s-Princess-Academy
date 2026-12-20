@@ -1149,8 +1149,13 @@ export const App: React.FC = () => {
       {!paused && !mapOpen && !entering && gameState === 'roam' && !flightName && (
         indoors ? <>
           <button className="hall-action hall-passage" onClick={() => hall.current?.cross()}>
-            {castleRoom==='dress'?'← Royal Hall':castleRoom==='tea'?'Royal Hall →':'← Tea Room'}
+            {castleRoom==='dress'||castleRoom==='gallery'?'← Royal Hall':castleRoom==='tea'?'Royal Hall →':'← Tea Room'}
           </button>
+          {castleRoom==='hall' && (
+            <button className="hall-action hall-gallery" onClick={() => hall.current?.cross(false, true)}>
+              ⭐ Star Gallery
+            </button>
+          )}
           {castleRoom==='hall' && <button className="hall-action hall-fitting" onClick={()=>hall.current?.cross(true)}>👗 Dressing Room →</button>}
           {castleRoom==='dress' && <>
             <button className="hall-action hall-fitting" onClick={()=>{handleTogglePause(); mirror.current=true; openCollection('wardrobe');}}>👗 Wardrobe</button>
