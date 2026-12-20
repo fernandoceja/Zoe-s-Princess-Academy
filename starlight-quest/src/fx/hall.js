@@ -35,6 +35,7 @@ export function installHall(world, container, input, sound, ui) {
     down,
     near = false,
     inside = false,
+    releasing = false,
     cool = 0,
     returning = false;
   let sitting = false,
@@ -82,8 +83,16 @@ export function installHall(world, container, input, sound, ui) {
     p.rotation.y = 1.16;
     // Reuse the small playset on re-entry. Its outfit materials follow the live doll.
     world.setInputEnabled(!travel);
-    // Map disposal restores its camera before resume via the cover observer.
-    if (!travel) world.resume();
+    // resume() draws synchronously. Keep the cover observer paused until
+    // the final hall frame has been presented, even on a mid-frame tap.
+    // Travel already goes through the map's camera restore and cover observer.
+    if (!travel) {
+      releasing = true;
+      raf = requestAnimationFrame(() => {
+        releasing = false;
+        if (!ui.map()) world.resume();
+      });
+    }
   }
   function fail(error) {
     console.warn('Royal Hall unavailable', error);
@@ -98,13 +107,13 @@ export function installHall(world, container, input, sound, ui) {
     inside = true;
     world.setInputEnabled(false);
     world.pause();
-    ui.inside(true);
     // Stop the outdoor loop before the composited doors start. The frozen
     // canvas is the backdrop until the first, fully covered hall frame.
     raf = requestAnimationFrame(begin);
   }
   function begin() {
     ui.transition(true);
+    ui.inside(true);
     try {
       pos.copy(home);
       sitting = false;
@@ -277,7 +286,7 @@ export function installHall(world, container, input, sound, ui) {
     enter,
     leave,
     get active() {
-      return inside;
+      return inside || releasing;
     },
     dispose() {
       cancelAnimationFrame(raf);

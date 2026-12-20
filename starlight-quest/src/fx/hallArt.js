@@ -326,10 +326,10 @@ export function hallArt(player, earned, high, paint = canvas) {
   const wave = wavingArm(zoe);
   const shoes = [-1, 1].map((s) => {
     const a = batch('candy');
-    a.post(cream, 0, -0.16, 0, 0.109, 0.4);
-    a.oval(ruby, 0, -0.4, 0.06, 0.156, 0.14, 0.23);
-    a.oval(gold, 0, -0.35, 0.23, 0.08);
-    return a.build(s * 0.26, 0.99, -2.46);
+    a.post(cream, 0, -0.23, 0, 0.109, 0.56);
+    a.oval(ruby, 0, -0.5, 0.06, 0.156, 0.14, 0.23);
+    a.oval(gold, 0, -0.45, 0.23, 0.08);
+    return a.build(s * 0.26, 1.28, -2.52);
   });
   scene.add(zoe);
   function dispose() {
