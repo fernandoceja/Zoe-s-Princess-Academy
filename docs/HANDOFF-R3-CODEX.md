@@ -173,3 +173,22 @@ The historical #174 peaks above are not overwritten: floating objects and how ma
 - Vite 8.3.8 patches [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). `src/three.js` narrows the r160 namespace passed to builders; add new Three symbols there. `vite.config.js` separates the intact shader table, Three, world, portraits and React using static imports. No on-demand network dependency. `node starlight-quest/tests/performance_check.mjs` after assembly checks shader equality, symbol coverage, the 500,000-byte chunk budget, batching and culling.
 - Sum file lengths in the assembled game (`app/*.js`, then all `app/` plus `index.html`). JS: 1,811,138 → 1,672,957 bytes (one → seven files, largest 402,985); shell: 1,854,530 → 1,716,798. Per-file Node `gzipSync` totals: JS 720,961 → 684,939; shell 730,794 → 694,882. Summing distinct precache URLs with query stamps stripped for lookup and `./` counted as an index response gives 14,350,279 → 14,212,996 bytes. The assembled `starlight-quest/` subtree including sources/tests is 5,747,628 → 5,623,415 bytes.
 - Node 22.24.0: 33 syntax checks, 80 unique local scripts, 354 clipvoice checks, both production builds, 169 original precache entries plus 9 shell files (177 distinct URLs) and zero npm audit findings. On refresh check **all** `app/` assets and cache `starlight-quest-v73-batches`, not only the entry script.
+
+## Glass Slipper Village • 2026-12-19 Pacific
+
+Verified #175 on main (`5c7d419`, live worker and Cache Storage `v73-batches`). Walked all seven remaining lands. The four cottages beside Cinderella let us trade separate wall, roof, door and window draws for one baked wood batch per cottage. #176 (`d2062bb` game code, `v74-slipper`, `app/index-fOhMaD1Y.js`) uses the existing lights and workshop finishes. The approach wave poses the arm inside its existing mesh. On return from interaction she dips and the three toys bounce. Try the swinging bell near the path, hopping mouse and spinning pumpkin coach around the cottages. The clock secret stays separate. Shared contact shadows, movement, rewards and the engine fixture are unchanged.
+
+Repeat the #175 fixture and five-frame peak protocol above with both assembled sites. For the village mirror the X coordinates west and enter bird’s-eye from inside. For the control repeat east. Chrome SwiftShader, 700×520 DPR 0.72, all passes. Values are Low / High. Compare within each route because different scenery fills the camera.
+
+| View | #175 rerun | #176 | Change |
+|---|---:|---:|---:|
+| Village approach (-16,0) | 161 / 285 | 149 / 264 | −12 / −21 |
+| Village inside (-21,0) | 169 / 300 | 153 / 266 | −16 / −34 |
+| Village map entry | 222 / 211 | 199 / 199 | −23 / −12 |
+| Frostfall approach | 136 / 244 | 136 / 244 | 0 / 0 |
+| Frostfall inside | 116 / 213 | 116 / 213 | 0 / 0 |
+| Frostfall map entry | 156 / 176 | 156 / 168 | 0 / −8 |
+
+Against the published #175 Frostfall values above the changes are 0 / −2, 0 / 0 and −3 / −8. Entry peaks vary with frame timing. No Safari FPS inference. See `starlight-quest/.review/slipper/` for matched Low interiors. The foreground cottage can partly hide the bell from the path.
+
+Node 22.24.0 passed 80 existing scripts plus `tests/slipper_check.mjs` (tap isolation, single batches, gesture and calm resets), 354 clipvoice checks, syntax, both builds and precache. Fernando checks physical Duo Safari after deployment. Wait for his go before another land.
