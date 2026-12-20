@@ -303,3 +303,20 @@ Repeat the #180 phone profile on v77 production and the assembled candidate, 430
 Profiled on 6841773. The only subsequent game change moved the Gallery camera focus for aspect ratios above 0.77 to clear the pause controls. The phone profile uses 0.46. No page readbacks or extra cuts. The one-call approach variation is not a claimed optimization. SwiftShader cannot establish sustained 30+ FPS on Safari.
 
 85 distinct tests including gallery_check.mjs, 354 clipvoice checks, 71 JS syntax checks, engine unchanged and both builds passed. See starlight-quest/.review/gallery/ for production Hall, Firebase preview landscape and local phone profile images. On Duo check short-screen tap comfort, chimes, glide and sustained play. No further room authorized.
+
+## Seashell Cove #182 · v79-pearl · 2026-12-20 UTC
+
+Started on #181 `e08fa9d` with live `v78-gallery`, 85 passing tests and 354 clipvoice checks. Game commit `8d5fc4e`, entry `app/index-Coz_7AUL.js`. Both builds passed, 86/86 tests including pearl_check, 72 syntax checks and 354/354 clipvoice. Engine fixture unchanged.
+
+Ariel's open sand had room for a pair of painted pearl fans without blocking her path. Baked details share the shore mesh. Warm sunlight and seafoam fill fade locally. Ariel waves and dips, with shared movement, contact shadows, star rewards and a temporary flower texture on the pooled trail. Three existing play props have their own tunes and resetting reactions (opening pearl clam, spinning starfish, sidestepping crab). The ordered shells puzzle stays separate. No changes to progression, saves, boundaries, other showcase lands or castle rooms.
+
+| Peak WebGL calls | Low v78 → v79 | High v78 → v79 |
+|---|---:|---:|
+| Village control | 148 → 148 | 262 → 251 |
+| Approach | 114 → 113 | 211 → 213 |
+| Inside | 108 → 107 | 201 → 198 |
+| Quest celebration | 84 → 88 | 160 → 164 |
+| Bird’s-eye transition | 285 → 278 | 278 → 278 |
+| After return (19,44) | 112 → 113 | 208 → 208 |
+
+Chromium SwiftShader, 700×520 CSS, DPR 0.72, touch, seed 171 and fixed noon. Matched local production builds with 137 stars and seven lands glowing. Sample the last five of 17 frames at (−21,0), (17,33), (19,43). Track through 1.5 seconds after map pins appear, then return. For celebration use live production vs Firebase preview, four lands glowing, Fly to Ariel, retry a wrong rhyme and finish five rounds. Peak from final Next through reward card. Peaks vary with animation timing. High approach rose two, Low return one and quest celebration four in both modes. Check sustained 30 fps, sound and tap feel on Fernando's Duo.
