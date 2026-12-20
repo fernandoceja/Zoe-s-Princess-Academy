@@ -319,7 +319,7 @@ export const App: React.FC = () => {
     setPauseTab('menu');
     // The world keeps running under the pause menu (it delivers the gamepad resume key); see the cover rule at boot.
     // Walking input comes back only where she walks, never under a talk or a question.
-    if (worldRef.current) worldRef.current.setInputEnabled(!hall.current?.active && !nextPaused && walksAfterResume(phaseRef.current));
+    if (worldRef.current && !hall.current?.active) worldRef.current.setInputEnabled(!nextPaused && walksAfterResume(phaseRef.current));
     if (nextPaused) {
       Narrator.stop();
     }
@@ -1178,7 +1178,8 @@ export const App: React.FC = () => {
             onInteract={() => requestInteract(nearNPCRef.current)}
             todayStarNPC={todayStar}
             nextNPC={todayStar}
-            showNext={gameState === 'roam' && !mapOpen && !indoors && !atDoors}
+            showNext={gameState === 'roam' && !mapOpen}
+            castlePrompt={indoors || atDoors}
             onOpenMap={gameState === 'roam' ? openMap : undefined}
           />
           {(gameState === 'roam' || gameState === 'scoot') && <VirtualJoystick />}

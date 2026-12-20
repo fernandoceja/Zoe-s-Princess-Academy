@@ -28,6 +28,7 @@ interface HUDProps {
   // Where the sparkle trail leads (today's princess) while she walks around; shown as a gentle chip at the bottom.
   nextNPC?: PrincessId | null;
   showNext?: boolean;
+  castlePrompt?: boolean;
 }
 
 export const HUD: React.FC<HUDProps> = ({
@@ -49,6 +50,7 @@ export const HUD: React.FC<HUDProps> = ({
   pauseAboveCard = false,
   nextNPC,
   showNext = false,
+  castlePrompt = false,
 }) => {
   const starIcon = React.useRef<HTMLSpanElement>(null);
   const questStar = React.useRef<HTMLSpanElement>(null);
@@ -160,14 +162,14 @@ export const HUD: React.FC<HUDProps> = ({
 
       {/* Where to go next (from the AI Studio version): a calm chip at the bottom while she walks, never a button.
           Hidden near a princess (the talk button takes this spot) and on narrow phones (the trail shows the way). */}
-      {showNext && !activeNPC && !interactPrompt && (nextPrincess || allGlowing) && (
+      {!castlePrompt && showNext && !activeNPC && !interactPrompt && (nextPrincess || allGlowing) && (
         <div className="zsq-next-chip hidden sm:flex fixed bottom-12 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[calc(100vw-20rem)] items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2 rounded-full border-2 border-amber-300 shadow-md font-extrabold text-purple-950 text-sm sm:text-base">
           <span aria-hidden="true">{nextPrincess ? '🧭' : '👑'}</span>
           <span className="truncate">{nextPrincess ? `Next: ${nextPrincess.name} at ${nextPrincess.landName}` : `All ${totalLands} kingdoms are glowing!`}</span>
         </div>
       )}
 
-      {showNext && nextPrincess && (
+      {!castlePrompt && showNext && nextPrincess && (
         <div id="zsq-bearing" className="fixed right-3 bottom-3 z-20 pointer-events-none rounded-2xl bg-cream border-2 border-gold shadow-md px-3 py-1 text-center font-black text-night" hidden>
           <span className="block text-3xl leading-none" aria-hidden="true">↑</span>
           <span className="block text-sm">{nextPrincess.name}</span>
