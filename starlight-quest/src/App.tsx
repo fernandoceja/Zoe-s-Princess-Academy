@@ -161,6 +161,7 @@ export const App: React.FC = () => {
   const [mapOpen, setMapOpen] = useState(false);
   const hall = useRef<ReturnType<typeof installHall> | null>(null);
   const [indoors, setIndoors] = useState(false);
+  const [inTeaRoom, setInTeaRoom] = useState(false);
   const [atDoors, setAtDoors] = useState(false);
   const [entering, setEntering] = useState(false);
   const gateGlow = useRef<HTMLDivElement>(null);
@@ -1049,7 +1050,8 @@ export const App: React.FC = () => {
         wardrobe: () => { handleTogglePause(); mirror.current = true; openCollection('wardrobe'); },
         pause: handleTogglePause,
         failed: () => showToast('Let’s play outside!', 2400, false),
-        near: setAtDoors, inside: setIndoors, transition: setEntering,
+        near: setAtDoors, inside: (active: boolean) => { setIndoors(active); setInTeaRoom(false); },
+        tea: setInTeaRoom, transition: setEntering,
         glow: (x: number, y: number) => {
           if (gateGlow.current) gateGlow.current.style.transform = 'translate(' + x + 'px,' + y + 'px)';
         },
@@ -1140,7 +1142,12 @@ export const App: React.FC = () => {
       <div ref={containerRef} className="storybook-world absolute inset-0 z-0 touch-none" />
       {entering && <div className="hall-doors"><i/><i/></div>}
       {!paused && !mapOpen && !entering && gameState === 'roam' && !flightName && (
-        indoors ? <button className="hall-action hall-out" onClick={() => hall.current?.leave()}>🌳 Outside</button>
+        indoors ? <>
+          <button className="hall-action hall-passage" onClick={() => hall.current?.cross()}>
+            {inTeaRoom ? 'Royal Hall →' : '← Tea Room'}
+          </button>
+          <button className="hall-action hall-out" onClick={() => hall.current?.leave()}>🌳 Outside</button>
+        </>
           : atDoors && <>
             <div className="hall-glow" ref={gateGlow} aria-hidden="true"><span>✦ ✦</span></div>
             <button className="hall-action" onClick={() => hall.current?.enter()}>🏰 Go inside!</button>

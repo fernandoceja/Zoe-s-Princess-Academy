@@ -27,7 +27,7 @@ skin.material.userData.finish = 'skin';
 player.add(skin);
 const original = skin.geometry.attributes.position.array.slice();
 for (const high of [false, true]) {
-  const hall = hallArt(player, 7, high, () => ({ dispose() {} }));
+  const hall = hallArt(player, 7, high, () => new T.CanvasTexture(null));
   assert.equal(hall.guards.length, 2);
   assert.equal(hall.shoes.length, 2);
   assert.equal(hall.zoe.children[0].material, skin.material);
@@ -35,7 +35,8 @@ for (const high of [false, true]) {
   hall.wave(1.8);
   assert.deepEqual(skin.geometry.attributes.position.array, original);
   let count = 0;
-  hall.scene.traverse((m) => {
+  assert(hall.hall.visible && !hall.salon.visible);
+  hall.scene.traverseVisible((m) => {
     if (!m.isMesh) return;
     count++;
     assert(!m.castShadow);

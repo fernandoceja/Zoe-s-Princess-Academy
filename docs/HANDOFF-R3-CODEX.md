@@ -220,3 +220,31 @@ Use the #175 browser instrumentation above with the phone-size settings from `to
 Measured on `81eee6f`. The following game commit only moved the indoor location label out of the map locator, which short landscape layouts hide. Counting the exterior frame immediately before entry also gives 136 / 236 on the phone route. A separate 700×520 DPR 0.72 Low check on the earlier build reached 157 outdoors at the door. Do not substitute a wide outdoor frame for an indoor transition. No additional cuts were needed. Low trims crystal drops and parquet detail in the same batches. No GPU readbacks detected by the harness. Use sustained Duo Safari play for the 30 fps verdict.
 
 The matched outdoor approach and Firebase room, wave, knight, parade and map screenshots are in `starlight-quest/.review/royalhall/`. The portrait shot is from the local phone profile. Live Low completed ten entries, including both door tap methods, all three exit choices, Back to Zoe, flight to Cinderella and an outdoor reload.
+
+## Royal Tea Room • 2026-12-19 Pacific
+
+Verified fetched main #177 (`d07cf01`), the root redirect, production worker and browser storage `v75-royalhall`, a crown walk and a flight to Whispering Library in rendered 3D before editing. The 82 baseline scripts and 354 clipvoice checks passed. The local candidate (`7314732`, `v76-royaltea`, `app/index-Cm0O46h1.js`) adds just the Tea Room. Fernando decides on release after testing the preview. Never merge or deploy this candidate on his behalf. Wait for separate approval before another room.
+
+- In the Hall walk left along the front lane to the teacup sign, tap the sign or press Tea Room. The original tea set has moved into the Tea Room. Walk right to the star sign or tap it or Royal Hall to go back. The sun and Outside go straight outdoors from either room. Back to Zoe preserves the room and position. Travel releases the interior; reload starts outdoors.
+- `src/fx/hall.js` pauses outdoor play throughout both rooms. It glides the camera and switches the visible group at the midpoint, sharing one renderer, doll, contact shadow and light rig. Reduce Motion switches immediately. `src/flow/hallWalk.js` keeps Zoe on the front arc so she cannot vanish behind a chair. No changes to the outdoor limits or engine fixture.
+- `src/fx/teaArt.js` paints strawberry wallpaper and lace locally and batches fixed pieces by finish. `src/fx/teaParty.js` poses three stitched toys. Tap guests to sip, the pot to pour, the stand to spin, and the cupcake repeatedly for rabbit nibbles, two teddy bites and a mouse-sized surprise. The bell animates a single reusable star batch. Low uses 20 instead of 36 stars, a smaller lace texture and fewer trim pieces. No progress, save or reward changes.
+- Node 22.24.0: 83 distinct scripts including `tests/royaltea_check.mjs`, 354/354 clipvoice, both builds and precache (169 source entries and 9 shell files). For the expanded **69** syntax checks, run the syntax loop above with `starlight-quest/js/*.js starlight-quest/sw.js starlight-quest/src/*.js starlight-quest/src/fx/*.js starlight-quest/src/flow/*.js`.
+
+### Tea Room profiling
+
+Repeat the #177 phone protocol on both assembled builds (Chrome 157 ANGLE SwiftShader, 430×932 CSS, DPR 2, buffers 473×1025 Low and 645×1398 High, same clock, fixture and seed). Include the last outdoor frame going in. Take 12 idle frames and 20 after sitting and tapping the crown (also tap the old teapot on main). Stand, tap the teacup sign on the candidate and sample through 30 frames after the Royal Hall button appears, then 12 idle frames. Tap bell, dessert stand and pot together and count 24 frames. From the Hall on main and Tea Room on the candidate open the map, count bird’s-eye through 1.5 seconds after pin opacity reaches 1, return to Zoe and take 12 frames from Outside. Values are peak calls/frame, Low / High. No Safari FPS inference; the 30+ fps target needs sustained physical Duo play.
+
+| View | #177 rerun | Tea Room | Budget Low / High |
+|---|---:|---:|---|
+| Plaza | 147 / 244 | 147 / 244 | — |
+| Castle approach | 143 / 246 | 140 / 243 | — |
+| Entry including exterior | 136 / 236 | 136 / 236 | ≤148 / ≤245 |
+| Hall idle | 21 / 21 | 20 / 20 | 75–105 / 120–165 |
+| Seated parade | 25 / 25 with pour | 23 / 23 | ≤130 / ≤210 |
+| Passage | — | 32 / 32 | ≤148 / ≤245 |
+| Tea Room idle | — | 32 / 32 | 85–115 / 135–180 |
+| Bell, stand and pour | — | 34 / 34 | ≤130 / ≤210 |
+| Bird’s-eye entry | 151 / 171 | 151 / 171 | preserve |
+| Return including exterior | 136 / 236 | 136 / 236 | ≤148 / ≤245 |
+
+Both indoor idle counts are below the planning ranges. No budget overruns or additional cuts. Outdoor approach variation is not a claimed improvement. The profile counted no page WebGL readbacks; Chrome logged its own ReadPixels performance warnings on both builds.
