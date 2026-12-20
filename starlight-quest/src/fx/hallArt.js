@@ -3,6 +3,7 @@
 import * as T from '../three.js';
 import { makeMerger } from '../../js/cove.js?v=20261028r3';
 import { workshop } from '../../js/toyWorkshop.js?v=20261028r3';
+import { buildTeaRoom, passage } from './teaRoom.js';
 import { wavingArm } from './slipper.js';
 
 const cream = 0xffedcd,
@@ -47,7 +48,10 @@ export function hallArt(player, earned, high, paint = canvas) {
     bevelSegments: 1,
   });
   const materials = new Map();
-  function batch(kind = 'wood') {
+  const salon = new T.Scene();
+  salon.background = new T.Color(0xffdfc8);
+  salon.add(sun.clone(), new T.HemisphereLight(0xfff9ef, 0xffcebc, 2));
+  function batch(kind = 'wood', parent = scene) {
     const m = makeMerger(T);
     if (!materials.has(kind)) materials.set(kind, kit.finish(kind, { vertexColors: true }));
     return {
@@ -62,7 +66,7 @@ export function hallArt(player, earned, high, paint = canvas) {
       build(x = 0, y = 0, z = 0) {
         const o = new T.Mesh(kit.bake(m.build()), materials.get(kind));
         o.position.set(x, y, z);
-        scene.add(o);
+        parent.add(o);
         return o;
       },
     };
@@ -223,35 +227,8 @@ export function hallArt(player, earned, high, paint = canvas) {
   brass.post(gold, -5.88, 1.22, -1.24, 0.74, 0.14);
   shadow(-5.88, -1.24, 0.9, 0.77);
   const trumpet = horn.build(-5.88, 1.82, -1.24);
-  // Tea for two. A hinged pot and two cups on a scalloped table.
-  const tea = batch('porcelain');
-  shadow(-5.25, 2.82, 1.54, 1.1);
-  wood.post(plum, -5.25, 0.53, 2.82, 0.28, 1);
-  fabric.post(rose, -5.25, 1, 2.82, 1.39, 0.24);
-  glass.post(cream, -5.25, 1.14, 2.82, 1.35, 0.07);
-  tea.oval(aqua, 0, 0.41, 0, 0.53, 0.47, 0.46);
-  tea.post(gold, 0, 0.85, 0, 0.31, 0.09);
-  tea.oval(rose, 0, 0.99, 0, 0.13);
-  tea.ring(blue, -0.51, 0.46, 0, 0.26, 0.08);
-  tea.post(aqua, 0.55, 0.5, 0, 0.13, 0.68, -0.83);
-  for (const s of [-1, 1]) {
-    glass.post(ruby, -5.25 + s * 0.74, 1.37, 3.38, 0.2, 0.38);
-    glass.ring(gold, -5.25 + s * 0.74, 1.57, 3.38, 0.2, 0.032, true);
-    glass.post(cream, -5.25 + s * 0.74, 1.2, 3.38, 0.32, 0.07);
-  }
-  for (let i = 0; i < 16; i++) {
-    const a = (i * pi) / 8;
-    fabric.oval(i % 2 ? cream : rose, -5.25 + 1.3 * Math.sin(a), 0.85, 2.82 + 1.3 * Math.cos(a), 0.25, 0.21, 0.22);
-  }
-  for (const s of [-1, 1]) {
-    glass.ring(rose, -5.25 + s * 0.96, 1.39, 3.38, 0.11, 0.04);
-    glass.oval(0x924022, -5.25 + s * 0.74, 1.56, 3.38, 0.166, 0.024, 0.166);
-  }
-  tea.oval(ruby, 0, 0.44, 0.435, 0.126);
-  const pot = tea.build(-5.25, 1.2, 2.65);
-  const pour = batch('candy');
-  pour.post(0xffae40, 0, 0, 0, 0.047, 0.63);
-  const stream = pour.build(-4.4, 1.82, 3.25);
+  // The former tea corner is now the way to the only tea service.
+  passage(wood, glass, -1);
   // Pearl vanity.
   shadow(5.4, 2.8, 1.37, 0.59);
   wood.post(plum, 5.4, 0.31, 2.8, 0.78, 0.56);
@@ -314,7 +291,8 @@ export function hallArt(player, earned, high, paint = canvas) {
   glass.build();
   brass.build();
   fabric.build();
-  const shade = batch('fabric');
+  const tea = buildTeaRoom((kind) => batch(kind, salon), high);
+  const shade = batch('fabric', scene);
   shade.oval(0x873554, 0, 0, 0, 0.61, 0.018, 0.36);
   const contact = shade.build();
   // Share outfit materials, never mutate the outdoor pose or its geometry.
@@ -333,7 +311,8 @@ export function hallArt(player, earned, high, paint = canvas) {
   });
   scene.add(zoe);
   function dispose() {
-    scene.remove(zoe);
+    zoe.removeFromParent();
+    salon.traverse((o) => o.geometry?.dispose());
     skin?.geometry.dispose();
     scene.traverse((o) => o.geometry?.dispose());
     materials.forEach((m) => m.dispose());
@@ -349,8 +328,8 @@ export function hallArt(player, earned, high, paint = canvas) {
     knight,
     salute,
     helmet,
-    pot,
-    stream,
+    salon,
+    tea,
     trumpet,
     chandelier,
     dispose,

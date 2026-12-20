@@ -1,3 +1,4 @@
+import { teaTargets, crossedDoor, stepTea } from '../flow/teaWalk.js';
 import { atGate, hallTargets, stepHall } from '../flow/hallWalk.js';
 import * as T from '../three.js';
 import { CASTLE_POS } from '../../js/worldmap.js?v=20261028r3';
@@ -7,6 +8,14 @@ import { DRAG_START_PX } from '../flow/playfix.js';
 
 const clamp = T.MathUtils.clamp;
 const music = {
+  hall: [784, 659, 523],
+  bear: [262, 330, 262],
+  rabbit: [880, 1047, 880],
+  mouse: [1319, 1568],
+  cupcake: [587, 740, 880],
+  pot: [523, 659, 784],
+  stand: [659, 784, 988, 784],
+  bell: [784, 1047, 1319, 1568, 1319, 1047, 1568],
   enter: [523, 659, 784],
   throne: [392, 523],
   crown: [392, 523, 659, 784, 659, 784, 1047],
@@ -70,9 +79,41 @@ export function installHall(world, container, input, sound, ui) {
     spot.y = ((1 - spot.y) * container.clientHeight) / 2;
     return spot;
   }
+  let inTea = false,
+    glide = null,
+    shift = 0;
+  function switchRoom(tea) {
+    inTea = tea;
+    (tea ? art.salon : art.scene).add(art.zoe, art.contact);
+    art.tea.reset();
+    sitting = false;
+    art.zoe.rotation.y = tea ? -Math.PI / 2 : Math.PI / 2;
+    pos.set(tea ? 5.01 : -5.01, 0.12, 3.25);
+  }
+  function cross() {
+    if (glide) return;
+    glide = { start: now, toTea: !inTea };
+    tune(inTea ? 'hall' : 'tea');
+  }
+  function slide(still) {
+    if (!glide) return;
+    const t = still ? 1 : Math.min(1, (now - glide.start) / 0.54);
+    if (t >= 0.5 && inTea !== glide.toTea) switchRoom(glide.toTea);
+    // A wash of sunlight covers the handoff. Never draw both rooms.
+    const f = 1 - Math.abs(2 * t - 1);
+    shift = (inTea ? 1 : -1) * f * f * 4;
+    container.style.setProperty('--room-light', String(Math.min(1, f * f * 1.65)));
+    if (t === 1) {
+      glide = null;
+      container.style.removeProperty('--room-light');
+    }
+  }
   function leave(travel = false) {
     if (!inside) return;
     cancelAnimationFrame(raf);
+    glide = null;
+    shift = 0;
+    container.style.removeProperty('--room-light');
     inside = false;
     ui.inside(false);
     ui.transition(false);
@@ -115,8 +156,6 @@ export function installHall(world, container, input, sound, ui) {
     ui.transition(true);
     ui.inside(true);
     try {
-      pos.copy(home);
-      sitting = false;
       now = 0;
       last = 0;
       const high = getFxStatus().level === 'high',
@@ -127,6 +166,8 @@ export function installHall(world, container, input, sound, ui) {
         art = hallArt(frame.player, earned, high);
         artKey = key;
       }
+      switchRoom(false);
+      pos.copy(home);
       art.zoe.rotation.y = 0;
       for (const key in elapsed) delete elapsed[key];
       tune('enter');
@@ -141,6 +182,11 @@ export function installHall(world, container, input, sound, ui) {
     pos.set(0, 0.12, -1.28);
   }
   function play(id) {
+    if (id === 'tea' || id === 'hall') return cross();
+    if (inTea) {
+      if (art.tea.play(id, now)) tune(id);
+      return;
+    }
     if (id === 'outside') return leave();
     if (id === 'mirror') return ui.wardrobe();
     if (id === 'throne') {
@@ -171,10 +217,10 @@ export function installHall(world, container, input, sound, ui) {
         enter();
       return;
     }
-    if (transition || !art) return;
+    if (transition || glide || !art) return;
     let best = 1,
       id;
-    for (const [key, target] of Object.entries(hallTargets)) {
+    for (const [key, target] of Object.entries(inTea ? teaTargets : hallTargets)) {
       const score = dist(project(target)) / Math.max(29, (target[3] * rect.width) / (camera.right - camera.left));
       if (score < best) {
         id = key;
@@ -187,9 +233,9 @@ export function installHall(world, container, input, sound, ui) {
   container.addEventListener('pointerup', end, true);
 
   function animate(dt, still) {
-    const { zoe, wave, contact, shoes, guards, crown, helmet, salute, knight, trumpet, chandelier, pot, stream } =
-      art;
-    const { x, z } = transition ? { x: 0, z: 0 } : input.vector,
+    slide(still);
+    const { zoe, wave, contact, shoes, guards, crown, helmet, salute, knight, trumpet, chandelier } = art;
+    const { x, z } = transition || glide ? { x: 0, z: 0 } : input.vector,
       speed = Math.hypot(x, z),
       moving = speed > 0.08;
     if (sitting && moving) stand();
@@ -200,10 +246,12 @@ export function installHall(world, container, input, sound, ui) {
       zoe.rotation.y = 0;
     } else if (moving) {
       const step = (dt * 5.8) / Math.max(1, speed);
-      if (stepHall(pos, x * step, z * step)) {
+      if (inTea) stepTea(pos, x * step, z * step);
+      else if (stepHall(pos, x * step, z * step)) {
         leave();
         return;
       }
+      if (crossedDoor(pos, x, inTea)) cross();
       zoe.rotation.y = Math.atan2(x, z);
     }
     const bounce = still || !moving ? 0 : Math.abs(Math.sin(now * 13));
@@ -219,6 +267,7 @@ export function installHall(world, container, input, sound, ui) {
       shoe.visible = sitting && climb > 0.94;
       shoe.rotation.x = still ? 0 : -0.32 + 0.47 * Math.sin(5 * now + i * Math.PI);
     });
+    if (inTea) return art.tea.update(now, still);
     const progress = (key, length) => Math.min(1, (now - (elapsed[key] ?? -20)) / length);
     const pulse = (p) => (p === 1 || still ? 0 : Math.sin(Math.PI * p));
     const march = progress('crown', 4),
@@ -240,11 +289,6 @@ export function installHall(world, container, input, sound, ui) {
     trumpet.scale.setScalar(1 + 0.16 * pulse(h) * Math.sin(22 * h));
     const c = progress('chandelier', 1.85);
     chandelier.rotation.z = 0.29 * pulse(c) * Math.sin(c * 4 * Math.PI);
-    const tea = progress('tea', 1.65);
-    pot.rotation.z = -0.95 * pulse(tea);
-    pot.position.y = 1.2 + 0.67 * pulse(tea);
-    pot.position.z = 2.65 + 0.6 * pulse(tea);
-    stream.visible = !still && tea > 0.31 && tea < 0.69;
   }
   function draw(time) {
     try {
@@ -263,18 +307,18 @@ export function installHall(world, container, input, sound, ui) {
           animate(dt, still);
           if (!inside) return;
           const ratio = container.clientWidth / Math.max(1, container.clientHeight);
-          const height = Math.max(16.7, 12.9 / ratio),
+          const height = Math.max(16.7, 15.7 / ratio),
             width = height * ratio;
-          const pan = Math.max(0, 8.6 - width / 2);
+          const pan = inTea ? 0 : Math.max(0, 8.6 - width / 2);
           camera.left = -width / 2;
           camera.right = width / 2;
           camera.top = height / 2;
           camera.bottom = -height / 2;
           camera.updateProjectionMatrix();
           const focus = ratio > 1 ? 2.16 : 1.45;
-          camera.position.set(clamp(pos.x * 0.66, -pan, pan), focus + 13.9, 17);
+          camera.position.set(clamp(pos.x * 0.66, -pan, pan) + shift, focus + 13.9, 17);
           camera.lookAt(camera.position.x, focus, 0);
-          frame.renderer.render(art.scene, camera);
+          frame.renderer.render(inTea ? art.salon : art.scene, camera);
         }
       }
       raf = requestAnimationFrame(draw);

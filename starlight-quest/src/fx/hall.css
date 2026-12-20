@@ -116,3 +116,12 @@
     display: none;
   }
 }
+.storybook-world[style*='--room-light']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #fff4d5;
+  z-index: 1;
+  opacity: var(--room-light);
+}
