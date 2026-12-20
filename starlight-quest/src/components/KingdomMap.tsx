@@ -182,7 +182,7 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ indoors, world, doneIds,
     <div className="zsq-modal-wrap fixed inset-0 z-40 flex items-center justify-center p-3 bg-night/80 backdrop-blur-xs animate-fade-in pointer-events-auto overflow-y-auto"
       role="dialog" aria-modal="true" aria-label={KINGDOM_MAP.heading}>
       <div className="zsq-map-card w-full max-w-3xl my-auto bg-cream rounded-[28px] border-4 border-gold p-3 sm:p-4 shadow-2xl relative">
-        <h2 className="text-center font-title font-extrabold text-xl text-night mb-2">{KINGDOM_MAP.heading}</h2>
+        <h2 className="text-center font-title font-extrabold text-xl text-night mb-2">{KINGDOM_MAP.heading}{indoors && <span className="ml-2 text-base">🏰 Zoe is here</span>}</h2>
         <button className="block mx-auto min-h-[60px] rounded-full px-5 bg-night text-cream text-lg font-black mb-2"
           onClick={() => { setArmed(null); setSky(true); }}>🦅 Bird’s-eye view</button>
         <div className="zsq-map-body grid gap-3 items-center">
@@ -201,7 +201,6 @@ export const KingdomMap: React.FC<KingdomMapProps> = ({ indoors, world, doneIds,
                 </g>
               ))}
             </svg>
-            {indoors && <strong className="absolute bottom-1 left-1 rounded-full bg-white px-2 text-sm text-night">🏰 Zoe is here</strong>}
             {/* Zoe */}
             <div aria-hidden="true" className="absolute pointer-events-none" style={{ left: `${zoe.left}%`, top: `${zoe.top}%`, transform: 'translate(-50%, -50%)' }}>
               <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#FF8FB8', border: '3px solid #fff', boxShadow: '0 0 0 2px #2B1E5C' }} />
