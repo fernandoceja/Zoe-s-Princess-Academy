@@ -320,3 +320,23 @@ Ariel's open sand had room for a pair of painted pearl fans without blocking her
 | After return (19,44) | 112 → 113 | 208 → 208 |
 
 Chromium SwiftShader, 700×520 CSS, DPR 0.72, touch, seed 171 and fixed noon. Matched local production builds with 137 stars and seven lands glowing. Sample the last five of 17 frames at (−21,0), (17,33), (19,43). Track through 1.5 seconds after map pins appear, then return. For celebration use live production vs Firebase preview, four lands glowing, Fly to Ariel, retry a wrong rhyme and finish five rounds. Peak from final Next through reward card. Peaks vary with animation timing. High approach rose two, Low return one and quest celebration four in both modes. Check sustained 30 fps, sound and tap feel on Fernando's Duo.
+
+## Wayfinder Isle #183 · v80-voyage · 2026-12-20 UTC
+
+Starting main #182 `9a0b4d0`, production `v79-pearl`, 86/86 tests and 354 clipvoice checks. Game commit `6c6f257`, entry `app/index-diLRUxGG.js`. Both production builds, 87/87 tests including voyage_check, 73 JS syntax checks and 354/354 clipvoice passed. Engine fixture unchanged.
+
+Moana greets Zoe between carved paddle stands with hibiscus rosettes. Warm key light, lagoon fill and gold rims fade with distance. Baked paint shares the island batch and three moving meshes. Reused movement, contact shadows, star effects and the 24-slot trail with temporary flowers. The rocking striped canoe, calling conch and circling seabird have distinct tunes. All use existing hit targets. No new rewards, saved state or changes to shape stones, quests, voices, routes, boundaries, previous showcase lands or castle rooms.
+
+| Peak calls | Low v79 → v80 | High v79 → v80 |
+|---|---:|---:|
+| Village control | 142 → 142 | 262 → 251 |
+| Approach | 102 → 104 | 186 → 188 |
+| Inside | 112 → 115 | 205 → 207 |
+| Quest celebration | 90 → 92 | 163 → 169 |
+| Bird’s-eye entry, ordinary timing | 289 → 312 | 285 → 285 |
+| After map return | 120 → 122 | 215 → 217 |
+| Bird’s-eye entry, fixed 100 ms steps | 288 → 288 | — |
+
+Use #175 Chromium SwiftShader touch profiling, 700×520 CSS, DPR 0.72, fixed noon 2026-10-27, seed 171, save-v1 with seven lands glowing. On each assembled build take the last five of 17 frames at (−21,0), (−17,33), (−19,43). Track the transition through 1.5 seconds after full pin opacity, then Back to Zoe and (−19,44). For celebration use live production and Firebase preview with the first five lands glowing and Moana fresh. Fly to Moana, retry one wrong answer, finish all five rounds and measure from final Next through the reward card. Both modes restored 145 stars and six lands after reload.
+
+The first Low transition was 23 calls higher. On live v79 and preview v80 repeat with a browser-only requestAnimationFrame timestamp increment of 100 ms per distinct frame from the open map. The peak matched, with no extra meshes added. The original spike remains a device check along with the six-call High celebration increase. Palms can partially obscure the sail and shell near the flower fence. Both accepted taps there. Fernando checks visibility, sound and sustained 30 fps on his Duo.
