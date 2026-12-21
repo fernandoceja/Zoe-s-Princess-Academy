@@ -340,3 +340,22 @@ Moana greets Zoe between carved paddle stands with hibiscus rosettes. Warm key l
 Use #175 Chromium SwiftShader touch profiling, 700×520 CSS, DPR 0.72, fixed noon 2026-10-27, seed 171, save-v1 with seven lands glowing. On each assembled build take the last five of 17 frames at (−21,0), (−17,33), (−19,43). Track the transition through 1.5 seconds after full pin opacity, then Back to Zoe and (−19,44). For celebration use live production and Firebase preview with the first five lands glowing and Moana fresh. Fly to Moana, retry one wrong answer, finish all five rounds and measure from final Next through the reward card. Both modes restored 145 stars and six lands after reload.
 
 The first Low transition was 23 calls higher. On live v79 and preview v80 repeat with a browser-only requestAnimationFrame timestamp increment of 100 ms per distinct frame from the open map. The peak matched, with no extra meshes added. The original spike remains a device check along with the six-call High celebration increase. Palms can partially obscure the sail and shell near the flower fence. Both accepted taps there. Fernando checks visibility, sound and sustained 30 fps on his Duo.
+
+## Moonlit Palace Garden #184 · v81-moonrise · 2026-12-21 UTC
+
+Started on #183 `12bd2a1`, live `v80-voyage`, 87 passing tests and 354 clipvoice checks. Game commit `2df5b87`, entry `app/index-DfYfmi76.js`. Both production builds passed, 88/88 tests including moonrise_check, 74 JS syntax checks, 354/354 clipvoice. Engine fixture unchanged.
+
+From the path Zoe can see the pool, fountain and flowers without a tree between her and the toys. The three original touch targets play distinct tunes. The sleeping moon wobbles on the water, glass drops rise and pink jasmine opens. The story lanterns and the quest remain separate. Only the garden layer corrects the flower bed's residual rotation. Baked gold trim, glazed water, petal highlights and arch rosettes share existing meshes. Jasmine waves and bows, the props bounce and the 24-slot trail temporarily draws flowers. Shared movement, shadows and rewards continue unchanged.
+
+| Peak calls | Low v80 → v81 | High v80 → v81 |
+|---|---:|---:|
+| Village control | 142 → 142 | 262 → 262 |
+| Approach | 77 → 79 | 143 → 145 |
+| Inside | 74 → 76 | 138 → 140 |
+| Quest celebration | 77 → 79 | 142 → 144 |
+| Bird’s-eye entry | 114 → 113 | 167 → 167 |
+| After map return | 73 → 75 | 136 → 138 |
+
+Repeat #175 profiling in touch Chromium SwiftShader at 700×520 CSS, DPR 0.72, 2026-10-27 noon, seed 171, save-v1 with seven lands glowing. Production and Firebase preview with ?fxdebug, last five of 17 frames at (−21,0), (19,−36), (19,−43). Peak through 1.5 seconds after bird’s-eye pins become opaque. Back to Zoe, then (19,−44). For celebration use six glowing lands, Jasmine fresh, Fly from plaza, one deliberate retry and five story rounds using Ask here between lanterns. Measure final Next through reward card.
+
+All three toys responded from the gate. The fountain spray can reach the HUD from there. The existing hanging star sometimes overlaps Zoe on the central path and Zoe can cover the moon when standing directly on the pool. Step sideways for a clearer view. Check the sight lines, sound and sustained Safari frame rate on Fernando’s Duo.
