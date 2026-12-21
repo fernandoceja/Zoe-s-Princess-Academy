@@ -359,3 +359,22 @@ From the path Zoe can see the pool, fountain and flowers without a tree between 
 Repeat #175 profiling in touch Chromium SwiftShader at 700×520 CSS, DPR 0.72, 2026-10-27 noon, seed 171, save-v1 with seven lands glowing. Production and Firebase preview with ?fxdebug, last five of 17 frames at (−21,0), (19,−36), (19,−43). Peak through 1.5 seconds after bird’s-eye pins become opaque. Back to Zoe, then (19,−44). For celebration use six glowing lands, Jasmine fresh, Fly from plaza, one deliberate retry and five story rounds using Ask here between lanterns. Measure final Next through reward card.
 
 All three toys responded from the gate. The fountain spray can reach the HUD from there. The existing hanging star sometimes overlaps Zoe on the central path and Zoe can cover the moon when standing directly on the pool. Step sideways for a clearer view. Check the sight lines, sound and sustained Safari frame rate on Fernando’s Duo.
+
+## Rosewood Glen #185 · v82-rosewood · 2026-12-21 UTC
+
+Starting main #184 `07bf4ec`, production `v81-moonrise`, 88/88 tests and 354 clipvoice. Game commit `480275d`, entry `app/index-GT9fZ2SH.js`. Both builds, 89/89 tests including rosewood_check, 75 syntax checks and 354/354 clipvoice passed. Engine fixture unchanged.
+
+Scouted all three paths on v81. Tiana's tree blocks the landing and Anna's house and puzzle boards screen much of the harbor. Aurora's bird, rose and chimes are visible together. Added a scalloped flower fence, rose arches and a gold-edged welcome pad in the glen batch. Painted moving props use three existing meshes and original reactions. The rose blooms, the bird hops and sings, and the chimes swing. Raised the chimes and their tap and glow together on the existing post, keeping their ground position and clearing the foreground branches. The word signs are untouched. Warm light, wave, bow, prop bounce and a temporary flower texture on the 24-slot trail complement shared movement, contact shadows and rewards. No new state or currency.
+
+| Peak WebGL calls | Low v81 → v82 | High v81 → v82 |
+|---|---:|---:|
+| Village control | 148 → 148 | 262 → 251 |
+| Approach | 101 → 101 | 177 → 177 |
+| Inside | 91 → 91 | 161 → 161 |
+| Quest celebration | 83 → 83 | 137 → 137 |
+| Bird’s-eye entry | 114 → 113 | 164 → 161 |
+| After map return | 87 → 87 | 157 → 157 |
+
+Use #175 Chromium SwiftShader touch profiling at 700×520 CSS, DPR 0.72, 2026-10-27 noon, seed 171. On production and Firebase preview with ?fxdebug and seven glowing lands, sample the last five of 17 frames at (−21,0), (36,−19), (43,−19). Peak through 1.5 seconds after full pin opacity, then Back to Zoe and (44,−19). For the quest use the same seven lands, Aurora fresh, Fly from plaza, deliberately miss one naming word and retry, then finish five rounds. Count final Next through the reward card.
+
+Duo checks include sustained Safari frame rate, tap feedback and visibility. At the Fly landing the right edge can crop the outer bells. A few steps in, the whole rack is above the tree. Existing daily finds can take the first tap over scenery. The tests preserve that priority and check each musical reaction separately.
