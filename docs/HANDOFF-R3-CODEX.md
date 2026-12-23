@@ -378,3 +378,24 @@ Scouted all three paths on v81. Tiana's tree blocks the landing and Anna's house
 Use #175 Chromium SwiftShader touch profiling at 700×520 CSS, DPR 0.72, 2026-10-27 noon, seed 171. On production and Firebase preview with ?fxdebug and seven glowing lands, sample the last five of 17 frames at (−21,0), (36,−19), (43,−19). Peak through 1.5 seconds after full pin opacity, then Back to Zoe and (44,−19). For the quest use the same seven lands, Aurora fresh, Fly from plaza, deliberately miss one naming word and retry, then finish five rounds. Count final Next through the reward card.
 
 Duo checks include sustained Safari frame rate, tap feedback and visibility. At the Fly landing the right edge can crop the outer bells. A few steps in, the whole rack is above the tree. Existing daily finds can take the first tap over scenery. The tests preserve that priority and check each musical reaction separately.
+
+## Firefly Bayou #186 · v83-firefly · 2026-12-21 UTC
+
+Started on #185 main `287c89c`, production `v82-rosewood`, 89 tests and 354 clipvoice. Game head `0427b11`, entry `app/index-OG137aqE.js`. Both production builds, syntax, 90/90 tests including bayouband_check and 354/354 clipvoice passed. Engine lock unchanged.
+
+Tiana's landing cypress became a low topiary in the existing scenery batch. Its collider stays in place. Three raised lily-pad music stands leave a gap in front of Tiana. Miniatures share the existing water lily, turtle and skiff geometry, materials and tap reactions. The lily opens, turtle bobs and skiff rocks. Each plays a separate tune. The original tally board and baskets keep their puzzle. Warm fill, painted trim, wave, bow and the temporary flower texture reuse the existing lighting, movement, shadow, reward and 24-point trail systems. No new state or rewards.
+
+| Peak WebGL calls | Low v82 → v83 | High v82 → v83 |
+|---|---:|---:|
+| Village control | 142 → 150 | 251 → 253 |
+| Approach | 151 → 156 | 291 → 299 |
+| Inside | 126 → 131 | 243 → 251 |
+| Quest celebration | 112 → 110 | 222 → 222 |
+| Bird’s-eye entry | 182 → 182 | 182 → 182 |
+| After map return | 132 → 136 | 264 → 270 |
+
+Chromium SwiftShader touch, 700×520 CSS, DPR 0.72, seed 171, 2026-10-27 noon, seven-land save-v1. Use the #175 method with ?fxdebug on v82 production and v83 Firebase preview. Take the peak of the last five of 17 frames at (−21,0), (−36,19), (−43,19), then bird’s-eye through 1.5 seconds after the pins reach full opacity, Back to Zoe and (−44,19). No bird’s-eye spike. The first Low control varied during camera settling. A separate paired repeat peaked at 148 → 144 in the original sample and 153 → 155 in the last six frames after another 25 frames.
+
+Separately, fly to Tiana with zero Tiana shards. Miss one answer, retry, complete five rounds and count from the last Next through the reward card. Reload restores 145 stars and 8/10 glowing lands. Check Low, High, Reduce Motion, map, Back to Zoe and Fly. See starlight-quest/.review/bayou for screenshots.
+
+At the Fly landing and on the boardwalk all three miniatures fit above the phone controls. A daily treasure can claim the first tap over the lily. Once collected the flower responds. Beyond Tiana at the bridge the boat starts leaving the right edge. Fernando checks real Safari frame pacing, tap comfort and sound on Duo.
