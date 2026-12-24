@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Narrator, SoundFX } from '../engine-dom.js';
 import { coveGeometry } from '../engine-core.js';
-import { choose, clip, rounds, startRound } from '../flow/shells.js';
+import { choose, clip, makeRounds, startRound } from '../flow/shells.js';
 import { onWorldFrame, coveCheer } from '../fx/worldfx.js';
 import { seaNotes } from '../fx/pearl.js';
 import './shells.css';
@@ -29,6 +29,8 @@ type Props = {
 export function SingingShells({ visible, muted, finish, trigger }: Props) {
   const [near, setNear] = useState(false);
   const [game, setGame] = useState<ReturnType<typeof startRound> | null>(null);
+  // A fresh draw from Ariel's recorded rhyme pairs each time she opens the clam or plays again.
+  const [rounds, setRounds] = useState(() => makeRounds());
   const [beat, setBeat] = useState(0);
   const active = useRef(false);
   const clam = useRef<any>(null);
@@ -112,10 +114,16 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
     };
   }, [show, !!game]);
   function open(index = 0) {
+    let set = rounds;
+    if (index === 0) {
+      set = makeRounds(Math.random, { avoid: game ? rounds[rounds.length - 1]?.word : null });
+      setRounds(set);
+    }
+    if (!set[index]) return;
     setGame(startRound(index));
     setBeat((n) => n + 1);
     SoundFX.chime();
-    say(rounds[index].word);
+    say(set[index].word);
   }
   function centerTap() {
     if (!game || !round) return open();
@@ -151,7 +159,7 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
       say(word);
       return;
     }
-    const next = choose(game, word);
+    const next = choose(game, round, word);
     setGame(next);
     if (next.matched) {
       say(round.word, () => say(word));
@@ -166,7 +174,7 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
   const count = game.index + Number(game.matched);
   return (
     <section className={`zsq-sheet shell-song${game.matched ? ' singing' : ''}`} aria-label="Singing Seashells">
-      <div className="shell-progress" role="status" aria-label={count + ' of 3 matched'}>
+      <div className="shell-progress" role="status" aria-label={count + ' of ' + rounds.length + ' matched'}>
         {rounds.map((r, i) => (
           <span key={r.word}>{i < count ? '⭐' : '○'}</span>
         ))}
