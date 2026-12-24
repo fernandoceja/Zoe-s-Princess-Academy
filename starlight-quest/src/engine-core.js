@@ -9,3 +9,5 @@ export * from '../js/worldmap.js?v=20261028r3';
 export * from '../js/shapes.js?v=20261028r3';
 export * from '../js/tally.js?v=20261028r3';
 export * from '../js/portrait-zoe.js?v=20261028r3';
+// Six original 3D-style portraits replace the flat SVGs on the shared PRINCESSES records (portraits only).
+export { PORTRAIT_ART } from './art/portraits.js';
