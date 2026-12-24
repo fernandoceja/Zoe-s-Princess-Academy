@@ -1,6 +1,6 @@
 /* Zoe's Starlight Quest — offline service worker. No analytics, no network calls
  * beyond this site. Bump CACHE_VERSION whenever game files change. */
-const CACHE_VERSION = 'v84-fjord';
+const CACHE_VERSION = 'v85-singing';
 const CACHE_NAME = 'starlight-quest-' + CACHE_VERSION;
 
 const PRECACHE_URLS = [
@@ -87,6 +87,12 @@ const PRECACHE_URLS = [
   '../assets/audio/EN/princess_rapunzel_complete_01.mp3',
   '../assets/audio/EN/princess_cinderella_intro_01.mp3',
   '../assets/audio/EN/princess_cinderella_complete_01.mp3',
+  '../assets/audio/EN/princess_ariel_word_shell.mp3',
+  '../assets/audio/EN/princess_ariel_word_bell.mp3',
+  '../assets/audio/EN/princess_ariel_word_fish.mp3',
+  '../assets/audio/EN/princess_ariel_word_dish.mp3',
+  '../assets/audio/EN/princess_ariel_word_moon.mp3',
+  '../assets/audio/EN/princess_ariel_word_spoon.mp3',
   '../assets/audio/EN/princess_ariel_intro_01.mp3',
   '../assets/audio/EN/princess_ariel_complete_01.mp3',
   '../assets/audio/EN/princess_moana_greeting_01.mp3',

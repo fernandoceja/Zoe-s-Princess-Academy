@@ -1,0 +1,212 @@
+.shell-invite,
+.shell-song {
+  position: fixed;
+  z-index: 15;
+  touch-action: manipulation;
+}
+.shell-invite {
+  left: 28%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 34px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid ivory;
+  background: radial-gradient(white, #fddbb1);
+  box-shadow:
+    0 3px 0 #cf8167,
+    0 0 14px gold;
+}
+.shell-invite b,
+.shell-invite i {
+  position: absolute;
+  font-size: 28px;
+  top: -19px;
+  right: -7px;
+  color: #fff9bb;
+  text-shadow: 0 1px 4px #ee9800;
+  animation: seaSpark 1.35s ease-in-out infinite alternate;
+}
+.shell-invite i {
+  top: 26px;
+  left: -17px;
+  right: auto;
+  animation-delay: -1s;
+}
+.shell-song {
+  left: 50%;
+  transform: translateX(-50%);
+  width: 266px;
+  height: 158px;
+  top: max(63px, 13vh);
+  pointer-events: none;
+}
+.shell-song button {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.shell-progress {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 18px;
+  line-height: 26px;
+  text-align: center;
+  white-space: nowrap;
+  padding: 0 10px;
+  background: #273465d9;
+  border: 2px solid #fff6d9;
+  border-radius: 20px;
+}
+.shell-progress span {
+  display: inline-block;
+  width: 24px;
+}
+.shell-face {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 74px;
+  border-radius: 49% 49% 38% 38%;
+  border: 3px solid #fffbdf;
+  background: repeating-conic-gradient(from -50deg at 50% 102%, #ff89a6 0 12deg, #ffb0b6 12deg 24deg);
+  box-shadow:
+    0 5px 0 #b34870,
+    0 8px 12px #4e294350;
+}
+.shell-face div {
+  width: 58px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-size: 38px;
+  background: radial-gradient(white, #fff7df);
+  border-radius: 50%;
+  animation: seaHop 0.45s ease-out;
+}
+.shell-source {
+  left: 94px;
+  top: 36px;
+}
+.shell-option {
+  top: 78px;
+  background: repeating-conic-gradient(from -50deg at 50% 102%, #42cec0 0 12deg, #97efda 12deg 24deg);
+  box-shadow:
+    0 5px 0 #197384,
+    0 8px 12px #25405a50;
+}
+.slot-0 {
+  left: 0;
+}
+.slot-1 {
+  right: 0;
+}
+.shell-face b {
+  position: absolute;
+  bottom: -7px;
+  right: -5px;
+  background: #423975;
+  color: white;
+  border: 2px solid ivory;
+  border-radius: 50%;
+  font-size: 20px;
+  line-height: 28px;
+  width: 32px;
+}
+.shell-face.picked,
+.shell-face.suggested,
+.singing .shell-source {
+  border-color: #ffd047;
+  box-shadow:
+    0 4px 0 #ce7730,
+    0 0 19px #ffff80;
+}
+.shell-face.picked b,
+.singing .shell-source b {
+  background: #077461;
+  animation: seaSpark 0.7s infinite alternate;
+}
+.shell-face.suggested b {
+  background: #ba5172;
+  animation: seaSpark 0.8s infinite alternate;
+}
+.shell-close {
+  right: 0;
+  top: 6px;
+  color: #5f385b;
+  background: #fffbe5;
+  border-radius: 50%;
+  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #edb740;
+}
+.shell-bubbles i {
+  position: absolute;
+  top: 74%;
+  border: 2px solid white;
+  background: #75f5ffb0;
+  box-shadow: inset 3px 2px white;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+  opacity: 0;
+}
+.singing .shell-bubbles i {
+  animation: seaRise 1.5s ease-out;
+}
+@keyframes seaRise {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-120px) scale(1.3);
+  }
+}
+@keyframes seaSpark {
+  to {
+    transform: scale(1.22) rotate(12deg);
+  }
+}
+@keyframes seaHop {
+  40% {
+    transform: translateY(-7px) rotate(-6deg);
+  }
+}
+@media (max-width: 639px) {
+  .shell-song {
+    top: max(130px, 19vh);
+  }
+}
+@media (max-height: 480px) {
+  .shell-song {
+    top: 65px;
+    left: 56%;
+  }
+  .shell-option {
+    top: 48px;
+  }
+  .shell-close {
+    right: -51px;
+    top: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-song *,
+  .shell-invite * {
+    animation: none !important;
+  }
+  .shell-face:active {
+    filter: brightness(1.18);
+  }
+}

@@ -1,3 +1,4 @@
+import { SingingShells } from './components/SingingShells';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   createWorld,
@@ -37,7 +38,6 @@ import {
   createSecretTracker,
   clockLine,
   doublesLine,
-  rhymeLine,
   shapeLine,
   storyLine,
   sentenceLine,
@@ -237,6 +237,7 @@ export const App: React.FC = () => {
   const [schoolWords, setSchoolWordsState] = useState<string[]>([]);
 
   // Secret tracker ref
+  const shellTap = useRef<null | (() => void)>(null);
   const secretTrackerRef = useRef(createSecretTracker());
 
   // A pop-up message is read aloud too (Q2). `say`: custom spoken words, or false when something else is already speaking.
@@ -289,7 +290,7 @@ export const App: React.FC = () => {
       if (worldRef.current) worldRef.current.setClockTime(c.h, c.m);
       line = c.say;
     } else if (id === 'icetwins') line = doublesLine().say;
-    else if (id === 'shellrhyme') line = rhymeLine().say;
+    else if (id === 'shellrhyme') line = ''; // Recorded pair already played by SingingShells.
     else if (id === 'shapestones') line = shapeLine().say;
     else if (id === 'storylanterns') line = storyLine().say;
     else if (id === 'sentenceflags') line = sentenceLine().say;
@@ -302,14 +303,14 @@ export const App: React.FC = () => {
     } else line = plantLine().say;
 
     SoundFX.chime();
-    Narrator.speakExact(def.npc, line);
-    if (id !== 'bookstack') showToast(`${def.emoji} ${line}`, 3000, false);
+    if (line) Narrator.speakExact(def.npc, line);
+    if (line && id !== 'bookstack') showToast(`${def.emoji} ${line}`, 3000, false);
 
     if (foundSecret(Save.data, id)) {
       Save.save();
       setFoundSecrets([...Save.data.secrets]);
       setTimeout(() => {
-        showToast(`New sticker: ${def.label}! ${def.emoji}`);
+        showToast(`New sticker: ${def.label}! ${def.emoji}`, 3000, id === 'shellrhyme' ? false : undefined);
       }, 2600);
     }
   };
@@ -997,6 +998,7 @@ export const App: React.FC = () => {
         },
         onWorldTap(kind: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
+          if (kind === 'pearl-song' && shellTap.current) return shellTap.current();
           if (Object.hasOwn(fjordTunes, kind)) {
             fjordTunes[kind as keyof typeof fjordTunes].forEach((hz, i) => SoundFX.soft(hz, .11, .34, i * .14));
           } else if (Object.hasOwn(bayouTunes, kind)) {
@@ -1043,6 +1045,7 @@ export const App: React.FC = () => {
         },
         onSecretTap(part: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
+          if (part.startsWith('shell-')) return shellTap.current?.();
           const id = secretTrackerRef.current.tap(part, Date.now());
           if (id) revealSecret(id);
         },
@@ -1169,6 +1172,8 @@ export const App: React.FC = () => {
     <div className="relative w-screen h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden select-none bg-[#1a1033] font-['Nunito',sans-serif]">
       {/* 3D Three.js Canvas Container */}
       <div ref={containerRef} className="storybook-world absolute inset-0 z-0 touch-none" />
+      <SingingShells visible={gameState === 'roam' && !mapOpen && !paused && !entering && !indoors && !flightName && !card}
+        muted={muted} trigger={shellTap} finish={() => revealSecret('shellrhyme')} />
       {entering && <div className="hall-doors"><i/><i/></div>}
       {!paused && !mapOpen && !entering && gameState === 'roam' && !flightName && (
         indoors ? <>

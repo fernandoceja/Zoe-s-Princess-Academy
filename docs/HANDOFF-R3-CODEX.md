@@ -420,3 +420,35 @@ Matched Chromium SwiftShader touch profiles on v83 production and v84 Firebase p
 Fly separately with Anna’s shards at zero. Miss a mark, retry and finish all five rounds. Count final Next through the reward card. The first v83 automation attempt stopped on the colored icon before the punctuation label. The corrected run used the visible punctuation on both builds. Reload restored 145 stars and 8/10 glowing lands. Low and High, Reduce Motion, map, bird’s-eye, Back to Zoe and Fly checked. See starlight-quest/.review/fjord for screenshots.
 
 All three musical taps worked at the Fly landing and again beside Anna. No first-tap interception on the tested day. The gull sits close to Anna’s sleeve. Further east at the flags the miniature launch starts leaving the left edge. Check these edges, sound balance and sustained Safari frame pacing on Fernando’s Duo. This finishes the ten showcase lands.
+
+## Singing Seashells #188 · v85-singing · 2026-12-24 UTC
+
+Starting main #187 `9805f80`, production `v84-fjord`, 91 tests. Game head `cc8db40`, entry `app/index-BxRC_htR.js`. The learning audit found that Zoe sorted shells by size under a three-second limit and heard a rhyme only after solving it. Now she listens for the same ending sound. The sparkling shell, hinged clam and old shell taps lead to the same untimed game. The locked engine’s size tracker remains untouched and the app intercepts Cove shell taps before it runs.
+
+Tap a picture to listen, then tap the marked choice again to pick it. Fish instead of Bell replays Fish and Shell and lights Bell. A match plays both names with the existing pearl tune, bubbles and Cove reaction. Tap the arrow for the next pair. Shell → Bell (Fish), Fish → Dish (Moon), Moon → Spoon (Bell) use the existing rhyme library. Each picture target is 78 × 74 CSS pixels. Closing the activity or walking away clears the round. Only the existing Rhyming shells sticker persists. The princess quest and its rewards are independent.
+
+### Recording handoff
+
+Fernando’s ElevenLabs account → My Voices → **Starlight Quest - Ariel Cove EN** (`gCuXyeFwZHbfWzCTe1oB`). Instant Voice Clone from the five existing English Ariel recordings on the current Creator plan. Six approved English words only, eleven_multilingual_v2, speed 0.92, stability 0.68, similarity 0.88. Level-adjusted mono 24 kHz MP3s in `assets/audio/EN/princess_ariel_word_*.mp3`, precached and played locally. No runtime API calls or synthetic fallback. Reuse the account profile only with approval for further recordings. Keep credentials in the secure environment. No other kingdom lesson authorized.
+
+### Verification
+
+
+92/92 test programs, including `tests/singing_check.mjs`, 354/354 original clipvoice checks and 6/6 additional word files. Both production builds and JS syntax passed. Firebase preview bundles and all six MP3s matched local output byte for byte. Screenshots in `starlight-quest/.review/singing/`.
+
+| Peak WebGL calls | Low v84 → v85 | High v84 → v85 |
+|---|---:|---:|
+| Village | 150 → 144 | 253 → 264 |
+| Village repeat | 144 → 150 | 264 → 264 |
+| Approach | 111 → 112 | 207 → 207 |
+| Cove | 111 → 111 | 205 → 205 |
+| Ariel quest celebration | 84 → 84 | 160 → 160 |
+| Bird’s-eye entry | 275 → 291 | 275 → 275 |
+| Bird’s-eye fixed steps | 277 → 277 | — |
+| After map return | 115 → 115 | 212 → 212 |
+
+Live v84 vs Firebase preview, Chromium SwiftShader touch, 700 × 520 CSS, DPR 0.72, seed 171, 2026-10-27 noon, seven glowing lands. Count all four draw methods per frame. Use ?fxdebug, last five of 17 frames at (−21,0), (19,36), (19,43), through 1.5 s after full pin opacity and Back to Zoe at (19,44). Separate village repeat after a tunnel error interrupted one control attempt. The higher village counts occurred on both builds. For Low’s +16 aerial peak, repeat from (19,43) in isolated browsers advancing requestAnimationFrame timestamps 100 ms per distinct frame from the open map. It did not repeat. The overlay reuses the existing hinge and adds no WebGL pass. These figures cannot predict iPhone frame rate.
+
+On Low and High with Reduce Motion on High, Fly to the Cove using a save without the sticker. Choose Fish, see Bell sparkle, wait over four seconds between Bell taps, then take the map and bird’s-eye detour in round two. Back to Zoe retains Fish and Dish and one star. Finish, Fly to Belle and reload. Both retained the new sticker with the original 137 stars and seven glowing lands. Separately, use four lands and zero Ariel shards, miss and retry a quest answer, finish five questions, count the last Next through the reward screen and reload with 145 stars and five glowing lands.
+
+Fernando’s Duo checks include first-tap comfort by the joystick, whether the second tap and next arrow make sense without text, Dish versus a plate, word levels against the pearl tune, paired playback on Safari, aerial smoothness and sustained FPS. No further lesson until Fernando approves.
