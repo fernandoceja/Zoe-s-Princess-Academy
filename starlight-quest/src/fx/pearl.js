@@ -1,5 +1,5 @@
 // Seashell Cove. Keep the land builder in charge of walk limits, tap priority,
-// the three-shell puzzle, water shimmer and the pearl lid's original hinge.
+// static shell locations, water shimmer and the pearl lid's original hinge.
 import * as T from '../three.js';
 import { makeMerger } from '../../js/cove.js?v=20261028r3';
 import { coveGeometry } from '../../js/worldmap.js?v=20261028r3';
