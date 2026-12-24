@@ -57,6 +57,9 @@ export default defineConfig({
             { name: 'shaders', test: /virtual:three-shaders$/ },
             { name: 'three', test: /\/vendor\/three\.module\.js$/ },
             { name: 'portraits', test: /\/js\/portrait[^/]+\.js$/ },
+            // Six original portraits, split in two so each chunk stays under the 500 KB budget.
+            { name: 'portraits-sea', test: /\/src\/art\/portrait-(ariel|moana|jasmine)\.js$/ },
+            { name: 'portraits-land', test: /\/src\/art\/portrait-(anna|tiana|aurora)\.js$/ },
             { name: 'react', test: /\/node_modules\/(react|react-dom|scheduler)\// },
             { name: 'world', test: /\/js\/(world|bayou|cove|garden|glen|harbor|isle|library|sunwheel|frostwork|skyview|toyWorkshop)\.js$/ },
           ],
