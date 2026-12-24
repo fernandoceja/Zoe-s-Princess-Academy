@@ -96,10 +96,11 @@ import { TreasureBookModal } from './components/TreasureBookModal';
 import { ParentCorner, type WeekForm } from './components/ParentCorner';
 import { glenTunes } from './fx/rosewood.js';
 import { bayouTunes } from './fx/bayouBand.js';
+import { fjordTunes } from './fx/fjord.js';
 import { gardenTunes } from './fx/moonrise.js';
 import { islandTunes } from './fx/voyage.js';
 import { seaNotes } from './fx/pearl.js';
-import { installWorldFx, villageCheer, coveCheer, isleCheer, gardenCheer, glenCheer, bayouCheer } from './fx/worldfx.js';
+import { installWorldFx, villageCheer, coveCheer, isleCheer, gardenCheer, glenCheer, bayouCheer, fjordCheer } from './fx/worldfx.js';
 import { installHall } from './fx/hall.js';
 import './fx/hall.css';
 import { installNav, navApi } from './fx/navfx.js';
@@ -197,6 +198,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (activeNPC === 'aurora') return () => glenCheer();
     if (activeNPC === 'tiana') return () => bayouCheer();
+    if (activeNPC === 'anna') return () => fjordCheer();
     if (activeNPC === 'jasmine') return () => gardenCheer();
     if (activeNPC === 'moana') return () => isleCheer();
     if (activeNPC === 'ariel') return () => coveCheer();
@@ -995,7 +997,9 @@ export const App: React.FC = () => {
         },
         onWorldTap(kind: string) {
           if (phaseRef.current !== 'roam' || pausedRef.current) return;
-          if (Object.hasOwn(bayouTunes, kind)) {
+          if (Object.hasOwn(fjordTunes, kind)) {
+            fjordTunes[kind as keyof typeof fjordTunes].forEach((hz, i) => SoundFX.soft(hz, .11, .34, i * .14));
+          } else if (Object.hasOwn(bayouTunes, kind)) {
             bayouTunes[kind as keyof typeof bayouTunes].forEach((hz, i) => SoundFX.soft(hz, .11, .34, i * .14));
           } else if (Object.hasOwn(glenTunes, kind)) {
             glenTunes[kind as keyof typeof glenTunes].forEach((hz, i) => SoundFX.soft(hz, .1, .34, i * .14));

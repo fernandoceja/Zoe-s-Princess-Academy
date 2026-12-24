@@ -399,3 +399,24 @@ Chromium SwiftShader touch, 700×520 CSS, DPR 0.72, seed 171, 2026-10-27 noon, s
 Separately, fly to Tiana with zero Tiana shards. Miss one answer, retry, complete five rounds and count from the last Next through the reward card. Reload restores 145 stars and 8/10 glowing lands. Check Low, High, Reduce Motion, map, Back to Zoe and Fly. See starlight-quest/.review/bayou for screenshots.
 
 At the Fly landing and on the boardwalk all three miniatures fit above the phone controls. A daily treasure can claim the first tap over the lily. Once collected the flower responds. Beyond Tiana at the bridge the boat starts leaving the right edge. Fernando checks real Safari frame pacing, tap comfort and sound on Duo.
+
+## Sunny Fjord Harbor #187 · v84-fjord · 2026-12-24 UTC
+
+Starting main #186 `6c32b1d`, production `v83-firefly`, 90/90 tests and 354 clipvoice. Game head `d280180`, entry `app/index-SVDLcYFL.js`. Both production builds, JavaScript syntax, 91/91 local tests including fjord_check and 354/354 clipvoice passed. Engine lock reports zero changes.
+
+Anna’s boathouse and flags screened the dock from the landing. Painted scallops, a gable flower, a gold-edged welcome pad and three striped posts join the existing scenery batch. The launch, gull and brass bell share geometry and tap reactions with the original harbor props. Each plays an existing game sound. Anna waves and bows. The temporary blue flowers use the 24-point pool. Movement, contact shadows and rewards stay shared. No new state or awards. The three sentence flags retain their original puzzle.
+
+| Peak WebGL calls | Low v83 → v84 | High v83 → v84 |
+|---|---:|---:|
+| Village control | 150 → 144 | 253 → 253 |
+| Approach | 132 → 138 | 257 → 264 |
+| Inside | 120 → 124 | 243 → 250 |
+| Quest celebration | 95 → 104 | 214 → 199 |
+| Bird’s-eye entry | 143 → 143 | 160 → 160 |
+| After map return | 131 → 135 | 277 → 284 |
+
+Matched Chromium SwiftShader touch profiles on v83 production and v84 Firebase preview, 700×520 CSS, DPR 0.72, seed 171, 2026-10-27 noon, seven-land save-v1. Follow #175 with ?fxdebug and peak calls from the last five of 17 frames at (−21,0), (36,19) and (43,19). Peak through 1.5 seconds after full pin opacity, then Back to Zoe and (44,19). Low village control sampled 144/144/144/144/150 and 144/144/144/144/144, so the lower peak need not indicate a lasting improvement. Both aerial peaks matched v83. No camera rerun was required.
+
+Fly separately with Anna’s shards at zero. Miss a mark, retry and finish all five rounds. Count final Next through the reward card. The first v83 automation attempt stopped on the colored icon before the punctuation label. The corrected run used the visible punctuation on both builds. Reload restored 145 stars and 8/10 glowing lands. Low and High, Reduce Motion, map, bird’s-eye, Back to Zoe and Fly checked. See starlight-quest/.review/fjord for screenshots.
+
+All three musical taps worked at the Fly landing and again beside Anna. No first-tap interception on the tested day. The gull sits close to Anna’s sleeve. Further east at the flags the miniature launch starts leaving the left edge. Check these edges, sound balance and sustained Safari frame pacing on Fernando’s Duo. This finishes the ten showcase lands.

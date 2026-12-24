@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { installRosewood, glenLight } from './rosewood.js';
 import { installBayouBand, bayouLight } from './bayouBand.js';
+import { installFjord, fjordLight } from './fjord.js';
 import { installMoonrise, gardenLight } from './moonrise.js';
 import { installVoyage, isleLight } from './voyage.js';
 import { installPearls, coveLight } from './pearl.js';
@@ -507,12 +508,16 @@ function makeFx(renderer, scene, camera, render) {
     U.rimColor.value.lerp(tmpC.set(0xcfeaff), garden);
     const glen = glenLight(px, pz);
     const bayou = bayouLight(px, pz);
+    const fjord = fjordLight(px, pz);
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffb7a3), .36*glen);
     if (hemi) hemi.groundColor.lerp(tmpC.set(0xffd598), .36*bayou);
+    if (hemi) hemi.groundColor.lerp(tmpC.set(0xffb980), .36*fjord);
     if (sun) sun.color.lerp(tmpC.set(0xffdc98), .53*glen);
     if (sun) sun.color.lerp(tmpC.set(0xffe09d), .53*bayou);
+    if (sun) sun.color.lerp(tmpC.set(0xffda98), .53*fjord);
     U.rimColor.value.lerp(tmpC.set(0xffefba), glen);
     U.rimColor.value.lerp(tmpC.set(0xe2ffac), bayou);
+    U.rimColor.value.lerp(tmpC.set(0xffedc2), fjord);
     if (sky) {
       const geo = sky.geometry, pos = geo.attributes.position, col = geo.attributes.color;
       const skyKey = mood.horizon.getHex() * 0x1000000 + mood.zenith.getHex();
@@ -553,6 +558,7 @@ function makeFx(renderer, scene, camera, render) {
     moonFx?.update(player?.group.position,dt,still);
     glenFx?.update(player?.group.position,dt,still);
     bayouFx?.update(player?.group.position,dt,still);
+    fjordFx?.update(player?.group.position,dt,still);
     villageFx?.update(player?.group.position,dt,still);
 
     for (const c of characters) {
@@ -624,12 +630,13 @@ function makeFx(renderer, scene, camera, render) {
   const moonFx = installMoonrise(scene);
   const glenFx = installRosewood(scene);
   const bayouFx = installBayouBand(scene);
+  const fjordFx = installFjord(scene);
   scan();
   setupLights();
   apply(effectiveLevel(state.choice, state.autoDropped));
 
   return {
-    villageFx, pearlFx, moonFx, glenFx, bayouFx, voyageFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
+    villageFx, pearlFx, moonFx, glenFx, bayouFx, fjordFx, voyageFx, renderer, scene, camera, apply, before, after, sparkles: sparkleCuller(scene),
     get guard() { return guard; },
     // Parent Corner picked a level again: a fresh guard, so Auto can drop to Low again later.
     rearm() { guard = makeFpsGuard(); },
@@ -718,6 +725,7 @@ export function installWorldFx() {
 }
 export function glenCheer() { state.fx?.glenFx?.celebrate(); }
 export function bayouCheer() { state.fx?.bayouFx?.celebrate(); }
+export function fjordCheer() { state.fx?.fjordFx?.celebrate(); }
 export function gardenCheer() { state.fx?.moonFx?.celebrate(); }
 export function isleCheer() { state.fx?.voyageFx?.celebrate(); }
 export function coveCheer() { state.fx?.pearlFx?.celebrate(); }
