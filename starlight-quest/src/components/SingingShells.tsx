@@ -41,23 +41,23 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
     if (a) {
       a.onended = null;
       a.pause();
-      audio.current = null;
     }
   }
   function say(word: string, then?: () => void) {
     stop();
     if (muted) return;
     Narrator.stop();
-    const a = (audio.current = new Audio(clip(word)));
+    // Keep the user-activated element for both words of a pair on mobile Safari.
+    const a = (audio.current ??= new Audio());
+    a.src = clip(word);
     a.volume = 0.82;
-    a.onended = () => {
-      if (audio.current === a) {
-        audio.current = null;
-        then?.();
-      }
+    const ended = () => {
+      a.onended = null;
+      then?.();
     };
+    a.onended = ended;
     void a.play().catch(() => {
-      if (audio.current === a) audio.current = null;
+      if (a.onended === ended) a.onended = null;
     });
   }
   // Track the real clamshell using the game's existing frame loop. The
@@ -165,7 +165,7 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
   }
   const count = game.index + Number(game.matched);
   return (
-    <section className={'shell-song' + (game.matched ? ' singing' : '')} aria-label="Singing Seashells">
+    <section className={`zsq-sheet shell-song${game.matched ? ' singing' : ''}`} aria-label="Singing Seashells">
       <div className="shell-progress" role="status" aria-label={count + ' of 3 matched'}>
         {rounds.map((r, i) => (
           <span key={r.word}>{i < count ? '⭐' : '○'}</span>
@@ -195,7 +195,7 @@ export function SingingShells({ visible, muted, finish, trigger }: Props) {
             aria-label={(chosen && !game.matched ? 'Choose ' : 'Hear ') + word}
             onClick={() => tap(word)}
           >
-            <div key={beat}>
+            <div key={chosen || hint || game.matched ? beat : 0}>
               <Picture word={word} />
             </div>
             <b>{chosen ? (game.matched ? '♥' : '✓') : hint ? '✦' : '♪'}</b>
