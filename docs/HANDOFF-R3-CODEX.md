@@ -452,3 +452,30 @@ Live v84 vs Firebase preview, Chromium SwiftShader touch, 700 × 520 CSS, DPR 0.
 On Low and High with Reduce Motion on High, Fly to the Cove using a save without the sticker. Choose Fish, see Bell sparkle, wait over four seconds between Bell taps, then take the map and bird’s-eye detour in round two. Back to Zoe retains Fish and Dish and one star. Finish, Fly to Belle and reload. Both retained the new sticker with the original 137 stars and seven glowing lands. Separately, use four lands and zero Ariel shards, miss and retry a quest answer, finish five questions, count the last Next through the reward screen and reload with 145 stars and five glowing lands.
 
 Fernando’s Duo checks include first-tap comfort by the joystick, whether the second tap and next arrow make sense without text, Dish versus a plate, word levels against the pearl tune, paired playback on Safari, aerial smoothness and sustained FPS. No further lesson until Fernando approves.
+
+## Tiana English voice · PR #191 · v88-warmth · 2026-12-25 UTC
+
+From #190 `1c79747` / `v87-portraits`. The five English Tiana files use exactly the greeting, praise, encouragement, introduction and completion in `starlight-quest/src/flow/clips.js`. No changes to scripts, engine, saves, portraits, other characters, curriculum or Spanish. Reuse the existing URLs in `assets/audio/EN/princess_tiana_*_01.mp3` with the new worker cache. The first proposed cache name contained “bayou”, reserved by bayou_check. Renamed the cache and left the test intact.
+
+### Voice profile and recording notes
+
+Fernando’s ElevenLabs → My Voices → **Starlight Quest - Tiana Firefly Bayou EN** (`ZqavIzf7WTcwUSJSkm87`). Original Voice Design `eleven_multilingual_ttv_v2`, second batch, third audition. Young adult, warm, grounded, lively conversational voice with understated New Orleans phrasing. No performer reference. The first model’s readings had audible pops and uneven pauses. Final request settings for all five files were `eleven_v3`, stability 0.50, similarity_boost 0.76, speed 0.82. Treat these as request parameters, since model support for each control varies. No style override or seed. FFmpeg tempo 0.94× for greeting and encouragement, otherwise 1×. Gain in dB by file was greeting −9.3, praise −9.5, encourage −10.1, intro −12.6, complete −11.2. Mono MP3 24 kHz, 128 kbps, measured −23.0 to −22.7 LUFS integrated. Total Creator usage 485 credits (242 design, 84 discarded tests, 159 final), from 20,595 to 20,110 left. Credentials remain outside the repository. Only Tiana authorized.
+
+### Verification
+
+Node 22.24.0, 33 syntax checks, 92/92 test programs, 354/354 clipvoice, engine lock zero changes, save continuity and both production builds passed. Preview app assets and five English MP3s compared byte for byte to local. Same script text and file names throughout.
+
+| Peak WebGL calls | Low v87 → v88 | High v87 → v88 |
+|---|---:|---:|
+| Village | 150 → 150 | 253 → 253 |
+| Approach | 157 → 157 | 300 → 300 |
+| Bayou | 130 → 131 | 251 → 251 |
+| Quest celebration | 107 → 107 | 199 → 199 |
+| Bird’s-eye entry | 182 → 182 | 182 → 182 |
+| After map return | 136 → 136 | 270 → 270 |
+
+Matched production and Firebase preview on Chromium SwiftShader, touch at 700×520 CSS, DPR 0.72, seed 171, Oct 27 noon. With ?fxdebug count all four WebGL draw methods. Last five of 17 frames at (−21,0), (−36,19), (−43,19), through 1.5 s after full bird’s-eye pin opacity, then Back to Zoe and (−44,19). Low inside preview was 131,130,130,130,130. Timing variation is an inference. No rendering code changed. Separately Fly to Tiana with seven glowing lands and zero Tiana shards. Miss a tally answer, retry, finish five questions and count from the last Next through reward. Verify 145 stars and eight lands after reload.
+
+Live preview registered playback of all five new files. Same-day return rests. For the greeting use a browser fixture with Tiana glowing and last played yesterday. The first Low walkthrough did not log intro playback. High did, and a separate Low reload with the worker controlling the page showed all five files cached and intro playing twice (automatic and Repeat speech). No cause established for the first missed event. Check cold-start audio on Duo.
+
+Also tested Reduce Motion, Today’s star, Walk, crown in four directions, off-path taps and dragging, map pinch and pan, Back to Zoe, Fly, pause and wardrobe, a muted wrong choice, leaving mid-quest, portrait and recovery near the boardwalk. In short landscape the lower retry text can extend below the visible screen. No UI change made. See `starlight-quest/.review/tiana-voice/`. Fernando checks natural warmth, speed, sound balance and device performance. No next voice authorized.
