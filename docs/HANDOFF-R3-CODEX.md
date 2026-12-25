@@ -479,3 +479,45 @@ Matched production and Firebase preview on Chromium SwiftShader, touch at 700×5
 Live preview registered playback of all five new files. Same-day return rests. For the greeting use a browser fixture with Tiana glowing and last played yesterday. The first Low walkthrough did not log intro playback. High did, and a separate Low reload with the worker controlling the page showed all five files cached and intro playing twice (automatic and Repeat speech). No cause established for the first missed event. Check cold-start audio on Duo.
 
 Also tested Reduce Motion, Today’s star, Walk, crown in four directions, off-path taps and dragging, map pinch and pan, Back to Zoe, Fly, pause and wardrobe, a muted wrong choice, leaving mid-quest, portrait and recovery near the boardwalk. In short landscape the lower retry text can extend below the visible screen. No UI change made. See `starlight-quest/.review/tiana-voice/`. Fernando checks natural warmth, speed, sound balance and device performance. No next voice authorized.
+
+## Moana English voice · PR #192 · v89-breeze · 2026-12-25 UTC
+
+From #191 `4979b47` / `v88-warmth`. Five existing Moana English URLs in `assets/audio/EN/`, exact transcripts from `src/flow/clips.js`, existing precache list. No Spanish recordings, game logic, engine, save, lesson, portrait or other character changes.
+
+### Profile and settings
+
+ElevenLabs → My Voices → **Starlight Quest - Moana Wayfinder Isle EN** (`jRIDd6YCznqwKHkWlpOh`). ElevenLabs blocked the initial design request. Selected Hoku, a shared professional Hawaiian voice in the ElevenLabs Voice Library, after comparing three library previews. This is a saved library selection with a custom name. No custom clone or performer imitation. Confirm availability before any future authorized work. The game plays bundled files offline.
+
+All five final readings use `eleven_v3`, requested similarity_boost 0.80, no style override. Settings are API inputs. Tempo and gain were applied separately in FFmpeg. All five final files measured −22.8 LUFS integrated, 24 kHz mono MP3 at 128 kbps.
+
+| Line | Stability | Speed | Tempo | Gain dB |
+|---|---:|---:|---:|---:|
+| Greeting | 0 | 0.88 | 0.95× | −6.4 |
+| Praise | 0 | 0.96 | 1× | −8.5 |
+| Encouragement | 0.50 | 0.91 | 0.96× | −4.9 |
+| Introduction | 0 | 0.96 | 0.94× | −4.7 |
+| Completion | 0 | 0.96 | 0.94× | −5.1 |
+
+Creator balance fell from 20,110 to 19,619. Count the entire 491 against the 2,000 limit. Successful speech requests reported 464 credits including 158 for final takes. The other 27 were already reflected before the first speech request and could not be assigned conclusively. No plan changes or purchases.
+
+### Verification
+
+Node 22.24.0, syntax, 92/92 test programs, 354/354 clipvoice, engine lock zero changes, save continuity and both production builds passed. Preview game bundles and five English files matched local output byte for byte. Screenshots in `starlight-quest/.review/moana-voice/`.
+
+| Peak WebGL calls | Low v88 → v89 | High v88 → v89 |
+|---|---:|---:|
+| Village | 144 → 144 | 253 → 253 |
+| Approach | 104 → 105 | 189 → 189 |
+| Inside | 117 → 117 | 211 → 211 |
+| Quest celebration | 92 → 92 | 164 → 164 |
+| Bird’s-eye entry | 285 → 320 | 285 → 285 |
+| Bird’s-eye fixed steps | 290 → 290 | — |
+| Back to Zoe | 126 → 126 | 224 → 224 |
+
+Production vs Firebase preview on Chromium SwiftShader touch, 700×520 CSS, DPR 0.72, seed 171, Oct 27 noon. Count all four WebGL draw methods with ?fxdebug, last five of 17 frames at (−21,0), (−17,33), (−19,43). Monitor through 1.5 seconds after the pins reach full opacity, Back to Zoe and (−19,44). For the paired aerial repeat use isolated browsers from (−19,43), stepping requestAnimationFrame timestamps by 100 ms per distinct frame from the open map. Separately use five glowing lands with zero Moana shards. Fly, start the quest, answer wrong, retry, finish all five questions and measure final Next through reward.
+
+The combined preview runner exited nonzero after logging both completed walkthroughs, with no page error in the logs. Separate full benchmark and quest reruns each exited zero. All preview peaks repeated except Low bird’s-eye, which came down from 320 to 259. At fixed camera timing both versions reached 290. Timing sensitivity is an inference. The first Low aerial peak and the one extra Low approach call remain visible in the table. No renderer change. SwiftShader cannot measure Duo FPS.
+
+On both Low and High reload restored 145 stars and six glowing lands. Use a separate browser save with Moana completed yesterday to hear the returning greeting. Also exercised pause, wardrobe, Today’s Star, Walk, map drag/pinch, Back to Zoe, Fly, muted retry, leaving mid-quest, portrait, movement recovery and Reduce Motion. In short landscape the shape can scroll partly out of view when answering. No visual behavior changed.
+
+Cold start: all five new files registered playback during live preview testing. The parallel quest walkthroughs missed an intro playing event on High in the first pass and Low in the second. In separate fresh browser contexts with no prior site data, both Low and High automatically played the intro through its ended event and started it again via Repeat Speech. Service worker active by the time of arrival. No cause established for the intermittent missing events. Replay start verified, replay end not measured. Fernando should check cold-start reliability, pronunciation, pacing, sound balance and sustained FPS on Duo. Only Moana authorized.
